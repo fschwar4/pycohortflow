@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README: a "Scope" note saying that the package draws single-column
   flows, with pointers to R packages for multi-arm CONSORT (`consort`,
   `flowchart`) and PRISMA 2020 (`PRISMA2020`) diagrams.
+- Community guidelines: `CONTRIBUTING.md` (reporting bugs, requesting
+  features, getting help, contributing code and the project conventions),
+  GitHub issue forms for bug reports and feature requests, a pull
+  request checklist, and a code of conduct (`CODE_OF_CONDUCT.md`,
+  Contributor Covenant 3.0). README and `docs/development.rst` link to
+  them.
 
 ### Fixed
 

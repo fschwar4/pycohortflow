@@ -1,0 +1,10 @@
+# Blank issues stay enabled: GitHub Discussions are off, so questions go
+# into a blank issue (see CONTRIBUTING.md).
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://fschwar4.github.io/pycohortflow/
+    about: Installation, quick start, customisation and API reference.
+  - name: Interactive Generator
+    url: https://fschwar4.github.io/pycohortflow/generator.html
+    about: Build and export diagrams in the browser, without installing Python.

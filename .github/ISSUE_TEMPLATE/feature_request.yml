@@ -1,0 +1,52 @@
+name: Feature request
+description: Suggest a new feature or an improvement.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [roadmap](https://fschwar4.github.io/pycohortflow/roadmap.html)
+        and the [existing issues](https://github.com/fschwar4/pycohortflow/issues) first:
+        your idea may already be planned.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Which part would this change?
+      options:
+        - Python package
+        - Interactive Generator (browser)
+        - Both
+        - Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: >-
+        Describe the situation, for example the study design, reporting guideline
+        (CONSORT, PRISMA, STROBE, ...) or diagram layout you need.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How it could work, ideally with an example of the input you would write.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you have considered
+      description: Workarounds or other tools you have tried.
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: For example a link to a published diagram that shows what you mean.

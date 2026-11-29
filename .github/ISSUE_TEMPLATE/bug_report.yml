@@ -1,0 +1,90 @@
+name: Bug report
+description: Something in pycohortflow or the Interactive Generator does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem. Please search the
+        [existing issues](https://github.com/fschwar4/pycohortflow/issues) first.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Where does the problem occur?
+      options:
+        - Python package
+        - Interactive Generator (browser)
+        - Both
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: pycohortflow version
+      description: >-
+        Output of `python3 -c "import pycohortflow; print(pycohortflow.__version__)"`.
+        For the Interactive Generator only, write "generator" and the date you used it.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+
+  - type: input
+    id: python-version
+    attributes:
+      label: Python version
+      description: Output of `python3 --version`. Leave empty for the Interactive Generator.
+      placeholder: "3.12.4"
+
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system (and browser for the Interactive Generator)
+      placeholder: "macOS 15, Firefox 140"
+    validations:
+      required: true
+
+  - type: textarea
+    id: example
+    attributes:
+      label: Minimal example
+      description: >-
+        The smallest `data` list that shows the problem, plus the call you made
+        (style, keyword arguments or TOML overrides, if any). For the Interactive
+        Generator, paste the cohort JSON and the TOML overrides.
+      render: python
+      placeholder: |
+        from pycohortflow import plot_cfd
+
+        data = [
+            {"heading": "Registered", "N": 350},
+            {"heading": "Analysed", "N": 120, "exclusion_description": "Not eligible"},
+        ]
+        plot_cfd(data, style="white")
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected output
+      description: What you expected to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual output
+      description: >-
+        What happened instead. Paste the full error message and traceback, or attach
+        a screenshot of the figure.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Anything else that might help, for example your Matplotlib version.

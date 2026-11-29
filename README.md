@@ -150,6 +150,14 @@ Full details in
 - Matplotlib >= 3.5
 - tomli-w >= 1.0 (plus tomli >= 2.0 on Python < 3.11; pip installs both automatically)
 
+## Contributing
+
+Bug reports, feature ideas, questions and pull requests are welcome through
+[GitHub issues](https://github.com/fschwar4/pycohortflow/issues). See
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to report a problem, ask for help and
+contribute code. Everyone taking part is expected to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
 EUPL-1.2 (European Union Public Licence v1.2) — see [LICENSE](LICENSE) for the full text.

@@ -2,7 +2,11 @@ Development
 ===========
 
 This page covers setting up a local development environment, running the
-test suite, linting, and deploying new versions.
+test suite, linting, and deploying new versions.  How to report bugs,
+request features, ask questions and open a pull request is described in
+`CONTRIBUTING.md <https://github.com/fschwar4/pycohortflow/blob/main/CONTRIBUTING.md>`_;
+everyone taking part follows the
+`Code of Conduct <https://github.com/fschwar4/pycohortflow/blob/main/CODE_OF_CONDUCT.md>`_.
 
 Local Development Setup
 -----------------------
@@ -65,9 +69,13 @@ Project Layout
    ├── paper/                     # Quarto sources of the OSF preprint
    ├── .github/
    │   ├── workflows/             # CI and documentation deployment
+   │   ├── ISSUE_TEMPLATE/        # bug report and feature request forms
+   │   ├── pull_request_template.md  # pull request checklist
    │   └── dependabot.yml         # monthly hook and action updates
    ├── .pre-commit-config.yaml    # hooks for commits and the CI lint job
    ├── pyproject.toml             # project metadata & build config
+   ├── CONTRIBUTING.md            # issues, getting help, pull requests
+   ├── CODE_OF_CONDUCT.md         # Contributor Covenant 3.0
    ├── CHANGELOG.md               # release history (Keep a Changelog)
    ├── CITATION.cff               # citation metadata ("Cite this repository")
    ├── .zenodo.json               # Zenodo release metadata
