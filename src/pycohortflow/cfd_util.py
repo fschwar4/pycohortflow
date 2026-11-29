@@ -164,6 +164,71 @@ def wrap_lines(text, width):
     return wrapped or [text]
 
 
+# Bullet and hanging indent for structured exclusion reasons.  Three spaces
+# match the width of "• " in DejaVu Sans, Matplotlib's default font, to within
+# 0.05 em.  The Interactive Generator (docs/_static/js/cohortflow.js) builds the
+# same lines.
+_REASON_BULLET = "• "
+_REASON_INDENT = "   "
+
+
+def _counted_lines(text, n, width):
+    """Wrap *text* and append ``"(n = <n>)"`` without splitting the count.
+
+    The count joins the last line when the result still fits within
+    *width*; otherwise it starts a line of its own.
+
+    Args:
+        text (str): Label to wrap; may be empty.
+        n (int | float): Count shown after the label.
+        width (int): Maximum number of characters per line.
+
+    Returns:
+        list[str]: Wrapped lines, the last one ending with the count.
+
+    """
+    count = f"(n = {n})"
+    lines = wrap_lines(text, width)
+    if lines and len(lines[-1]) + 1 + len(count) <= width:
+        lines[-1] = f"{lines[-1]} {count}"
+    else:
+        lines.append(count)
+    return lines
+
+
+def _exclusion_lines(description, n_excluded, reasons, width):
+    """Build the text lines of an exclusion box or exclusion side text.
+
+    Without *reasons* the description is followed by the total on a line of
+    its own.  With *reasons* the total joins the description, which becomes
+    the heading, and every reason follows as a bullet with its own count;
+    wrapped reason lines get a hanging indent.
+
+    Args:
+        description (str): Exclusion label (``exclusion_description``).
+        n_excluded (int | float): Computed exclusion (previous N minus N).
+        reasons (list[tuple[str, int | float]]): Validated ``(label, n)``
+            pairs; empty when the node has no structured reasons.
+        width (int): Maximum number of characters per line.
+
+    Returns:
+        list[str]: Lines in display order.
+
+    Example:
+        >>> _exclusion_lines("Excluded", 30, [("Declined", 20), ("Moved away", 10)], 30)
+        ['Excluded (n = 30)', '• Declined (n = 20)', '• Moved away (n = 10)']
+
+    """
+    if not reasons:
+        return wrap_lines(description, width) + [f"(n = {n_excluded})"]
+    lines = _counted_lines(description, n_excluded, width)
+    for label, n in reasons:
+        wrapped = _counted_lines(label, n, width - len(_REASON_BULLET))
+        lines.append(_REASON_BULLET + wrapped[0])
+        lines.extend(_REASON_INDENT + line for line in wrapped[1:])
+    return lines
+
+
 # ---------------------------------------------------------------------------
 # Colour helpers
 # ---------------------------------------------------------------------------

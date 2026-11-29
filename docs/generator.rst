@@ -7,6 +7,13 @@ preview updates as you type. The resulting diagram can be downloaded as
 SVG, PNG or PDF. The Generate button below the inputs forces a manual
 refresh.
 
+The JSON uses the same keys as the Python data format (see
+:doc:`getting_started`). Per-reason exclusion counts go into
+``exclusion_reasons``, e.g.
+``"exclusion_reasons": [{"label": "Declined", "n": 20}, {"label": "Lost to follow-up", "n": 10}]``;
+the generator shows an error when they do not add up to the exclusion
+(see :ref:`exclusion-reasons`).
+
 .. note::
 
    Please cite `pycohortflow` if you use a generated diagram in

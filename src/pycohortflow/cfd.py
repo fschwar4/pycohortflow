@@ -5,10 +5,13 @@ which renders a vertical flow chart from a simple Python list of cohort
 steps.
 """
 
+import numbers
+
 import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 
 from pycohortflow.cfd_util import (
+    _exclusion_lines,
     apply_kwarg_overrides,
     gradient_palette,
     load_style_config,
@@ -18,6 +21,84 @@ from pycohortflow.cfd_util import (
 )
 
 __all__ = ["plot_cfd"]
+
+
+def _check_exclusion_reasons(i, node, n_prev, n_curr):
+    """Validate the optional ``exclusion_reasons`` of node *i*.
+
+    The reason counts must add up to the computed exclusion
+    (``n_prev - n_curr``); no unspecified remainder is allowed.  The
+    Interactive Generator (``docs/_static/js/cohortflow.js``) applies the
+    same rules with the same messages.
+
+    Args:
+        i (int): Index of the node in the data list.
+        node (dict): The cohort node.
+        n_prev (int | float): ``N`` of the previous node (``n_curr`` for
+            the first node).
+        n_curr (int | float): ``N`` of this node.
+
+    Returns:
+        list[tuple[str, int | float]]: ``(label, n)`` pairs in input order,
+        labels stripped; empty when the key is absent, ``None`` or ``[]``.
+
+    Raises:
+        TypeError: If the value is not a list, an entry is not a dict, a
+            label is not a string or a count is not a number.
+        ValueError: If the first node has reasons, a label is blank, a
+            count is negative, or the counts do not add up to the
+            exclusion.
+
+    """
+    reasons = node.get("exclusion_reasons")
+    if reasons is None:
+        return []
+    if not isinstance(reasons, (list, tuple)):
+        raise TypeError(
+            f"Node {i}: 'exclusion_reasons' must be a list of entries with 'label' and 'n'."
+        )
+    if not reasons:
+        return []
+    if i == 0:
+        raise ValueError(
+            "Node 0 is the first step and has no exclusion, so it cannot have 'exclusion_reasons'."
+        )
+
+    pairs = []
+    for j, reason in enumerate(reasons):
+        where = f"Node {i}, exclusion reason {j}"
+        if not isinstance(reason, dict):
+            raise TypeError(f"{where}: expected an entry with 'label' and 'n'.")
+        label = reason.get("label")
+        if not isinstance(label, str):
+            raise TypeError(f"{where}: 'label' must be a non-empty string.")
+        if not label.strip():
+            raise ValueError(f"{where}: 'label' must be a non-empty string.")
+        n = reason.get("n")
+        # numbers.Real also accepts NumPy integers, e.g. from value_counts().
+        if not isinstance(n, numbers.Real) or isinstance(n, bool):
+            raise TypeError(f"{where}: 'n' must be a non-negative number.")
+        if not n >= 0:  # also rejects NaN, which would slip past the sum check
+            raise ValueError(f"{where}: 'n' must be a non-negative number.")
+        pairs.append((label.strip(), n))
+
+    total = sum(n for _, n in pairs)
+    n_excluded = n_prev - n_curr
+    if total < n_excluded:
+        missing = n_excluded - total
+        raise ValueError(
+            f"Node {i}: the exclusion reasons add up to {total}, but {n_excluded} "
+            f"participants were excluded (N went from {n_prev} to {n_curr}). "
+            f"Every excluded participant needs a reason: for the {missing} without one, "
+            f'add a reason such as {{"label": "Reason not recorded", "n": {missing}}}.'
+        )
+    if total > n_excluded:
+        raise ValueError(
+            f"Node {i}: the exclusion reasons add up to {total}, but only {n_excluded} "
+            f"participants were excluded (N went from {n_prev} to {n_curr}). "
+            "Count each excluded participant under exactly one reason."
+        )
+    return pairs
 
 
 def plot_cfd(
@@ -49,6 +130,15 @@ def plot_cfd(
             * ``"description"`` (``str``) – Body text below the title.
             * ``"exclusion_description"`` (``str``) – Label for the
               side-exclusion box (defaults to ``"Excluded"``).
+            * ``"exclusion_reasons"`` (``list[dict]``) – Structured
+              reasons for the exclusion, e.g.
+              ``[{"label": "Declined", "n": 12}, ...]``.  Each reason is
+              drawn as a bullet with its count below the exclusion label,
+              which then carries the total.  The counts must add up to the
+              computed exclusion (previous ``N`` minus ``N``); list
+              exclusions without a known reason explicitly, e.g. as
+              ``{"label": "Reason not recorded", "n": 3}``.  Not allowed
+              on the first node.
             * ``"color"`` (``str``) – Override colour for this node's
               main box (hex string or Matplotlib colour name).
             * ``"exclusion_color"`` (``str``) – Override colour for the
@@ -107,8 +197,13 @@ def plot_cfd(
         is ``ax.figure``.
 
     Raises:
+        TypeError: If an ``N`` is not a number, or ``exclusion_reasons``
+            is malformed (not a list of dicts with a string ``"label"``
+            and a numeric ``"n"``).
         ValueError: If *data* is empty, a node has a higher ``N`` than
-            the preceding node, or *style* is not recognised.
+            the preceding node, the ``exclusion_reasons`` counts do not
+            add up to the computed exclusion, or *style* is not
+            recognised.
 
     Example:
         >>> from pycohortflow import plot_cfd
@@ -182,6 +277,8 @@ def plot_cfd(
         if n_excluded < 0:
             raise ValueError(f"Node {i} has more patients ({n_curr}) than previous step.")
 
+        reasons = _check_exclusion_reasons(i, node, n_prev, n_curr)
+
         heading = node.get("heading", "").strip() or f"Step {i + 1}"
         desc = node.get("description", "").strip()
         excl_desc = node.get("exclusion_description", "Excluded").strip()
@@ -202,8 +299,9 @@ def plot_cfd(
         )
         main_h = max(geom["min_main_height"], main_h_calc)
 
-        excl_lines = wrap_lines(excl_desc, width=layout["exclusion_text_width"])
-        excl_lines.append(f"(n = {n_excluded})")
+        excl_lines = _exclusion_lines(
+            excl_desc, n_excluded, reasons, layout["exclusion_text_width"]
+        )
 
         excl_h_calc = geom["padding"] + geom["body_line_height"] * max(1, len(excl_lines))
         excl_h = max(geom["min_exclusion_height"], excl_h_calc)
@@ -222,6 +320,7 @@ def plot_cfd(
                 "title_lines": title_lines,
                 "body_lines": body_lines,
                 "excl_lines": excl_lines,
+                "has_reasons": bool(reasons),
                 "color": resolve_color(
                     main_color_raw, main_palette[i], colors["allow_named_colors"]
                 ),
@@ -420,12 +519,16 @@ def plot_cfd(
                         zorder=1,
                     )
 
+                    # A reason list reads as a list only when its lines
+                    # share a left edge: centre the block in the box but
+                    # left-align its lines.
                     ax.text(
                         excl_x,
                         mid_y,
                         "\n".join(node["excl_lines"]),
                         ha="center",
                         va="center",
+                        multialignment="left" if node["has_reasons"] else None,
                         fontsize=txt["fontsize_exclusion"],
                         fontstyle="italic",
                         zorder=3,

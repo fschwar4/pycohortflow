@@ -241,6 +241,12 @@ Every element in the ``data`` list is a dictionary with the following keys:
    * - ``exclusion_description``
      - No
      - Label for the exclusion side-box (defaults to ``"Excluded"``).
+       With ``exclusion_reasons`` it is the heading of the reason list.
+   * - ``exclusion_reasons``
+     - No
+     - List of ``{"label": str, "n": int}`` entries, one per reason for
+       the exclusion.  The counts must add up to the exclusion — see
+       `Structured Exclusion Reasons`_.
    * - ``color``
      - No
      - Override colour for this node (hex string or Matplotlib colour name).
@@ -250,6 +256,116 @@ Every element in the ``data`` list is a dictionary with the following keys:
 
 The ``N`` values must be **non-increasing** — each step should have the
 same or fewer participants than the previous one.
+
+.. _exclusion-reasons:
+
+Structured Exclusion Reasons
+----------------------------
+
+``pycohortflow`` computes each exclusion count from the ``N`` values, but
+``exclusion_description`` is free text: counts per reason typed into it,
+such as ``"Declined (n = 12)"``, are not checked.  With
+``exclusion_reasons`` the reasons are data.  Each entry has a ``label``
+and a count ``n``; the diagram shows every reason with its count, and
+the counts must add up to the computed exclusion (previous ``N`` minus
+``N``):
+
+.. code-block:: python
+
+   cohort_data = [
+       {
+           "heading": "Registered Patients",
+           "description": "Total patients registered in database",
+           "N": 350,
+       },
+       {
+           "heading": "Screening",
+           "description": "Underwent initial screening",
+           "N": 150,
+           "exclusion_reasons": [
+               {"label": "Did not meet inclusion criteria", "n": 172},
+               {"label": "Duplicate record", "n": 25},
+               {"label": "Reason not recorded", "n": 3},
+           ],
+       },
+       {
+           "heading": "Eligible",
+           "description": "Medically cleared for procedure",
+           "N": 120,
+           "exclusion_description": "Did not proceed",
+           "exclusion_reasons": [
+               {"label": "Declined to participate", "n": 20},
+               {"label": "Lost to follow-up", "n": 10},
+           ],
+       },
+       {
+           "heading": "Final Analysis",
+           "N": 115,
+           "exclusion_description": "Data incomplete",
+       },
+   ]
+
+   fig, ax = plot_cfd(cohort_data, style="white")
+
+.. raw:: html
+
+   <div class="side-by-side">
+
+.. figure:: _static/clinical_flow_chart_reasons_white.png
+   :alt: White style with structured exclusion reasons
+   :width: 100%
+
+   ``style="white"``: the reasons inside the exclusion box.
+
+.. figure:: _static/clinical_flow_chart_reasons_minimal.png
+   :alt: Minimal style with structured exclusion reasons
+   :width: 100%
+
+   ``style="minimal"``: the reasons in the side text.
+
+.. raw:: html
+
+   </div>
+
+**Layout.**  The exclusion label (``exclusion_description``, or
+``"Excluded"`` when it is missing) becomes the heading of the list and
+carries the total, e.g. ``Excluded (n = 200)``.  Each reason follows as a
+bullet with its own count; a long label wraps under its bullet.  The
+``white`` and ``colorful`` styles left-align the list inside the exclusion
+box; the ``minimal`` style shows it as side text.  Nodes without
+``exclusion_reasons`` keep the free-text layout, so both kinds can be
+mixed in one diagram.
+
+**Rules.**  :func:`~pycohortflow.plot_cfd` raises an error, and the
+:doc:`Interactive Generator <generator>` shows the same message, when:
+
+* the counts do not add up to the exclusion (``ValueError``).  No
+  unspecified remainder is allowed: if the reason is unknown for some
+  participants, list them as a reason of their own, e.g.
+  ``{"label": "Reason not recorded", "n": 3}``.  The diagram then shows
+  how many reasons are missing instead of hiding the gap, and the error
+  message names the missing count;
+* the counts add up to more than the exclusion (``ValueError``).  Each
+  excluded participant counts under exactly one reason.  If the criteria
+  overlap (one participant fails several), count each participant under
+  one primary reason, or describe the overlap in
+  ``exclusion_description`` and leave out ``exclusion_reasons``;
+* the first node has reasons (``ValueError``): it has no exclusion;
+* the value is not a list of dicts, a ``label`` is not a non-empty
+  string, or ``n`` is not a non-negative number (``TypeError``, or
+  ``ValueError`` for a blank label or a negative count).
+
+An empty list counts as no reasons.  NumPy integers are accepted as
+counts, so a tally from pandas can be used directly:
+
+.. code-block:: python
+
+   counts = screening_log["exclusion_reason"].value_counts()
+   node["exclusion_reasons"] = [{"label": k, "n": n} for k, n in counts.items()]
+
+:func:`~pycohortflow.export` and :func:`~pycohortflow.plot_and_export` copy
+``exclusion_reasons`` into the ``.cohort.json`` file unchanged; the
+Interactive Generator reads it and applies the same checks.
 
 Next Steps
 ----------
