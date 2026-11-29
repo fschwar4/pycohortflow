@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- README: a "Scope" note saying that the package draws single-column
+  flows, with pointers to R packages for multi-arm CONSORT (`consort`,
+  `flowchart`) and PRISMA 2020 (`PRISMA2020`) diagrams.
+
+### Fixed
+
+- README and a test docstring described the count check as
+  "non-decreasing N"; it rejects a step whose N exceeds the previous one.
+- Paper: the `consort` reference named the wrong author and title; it
+  now cites Alim Dayim, *consort: Create CONSORT Diagram* (CRAN,
+  version 1.2.4), under the new key `Dayim2026`.
+
 ## [0.2.0] - 2026-11-25
 
 Requires Python 3.10 or newer (Python 3.9 support is dropped). The

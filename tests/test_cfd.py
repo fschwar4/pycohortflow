@@ -243,7 +243,7 @@ class TestValidation:
             plot_cfd([])
 
     def test_increasing_n_raises(self):
-        """Verify non-decreasing N across steps raises ValueError."""
+        """Verify that an N larger than the previous step's raises ValueError."""
         data = [
             {"heading": "A", "N": 50},
             {"heading": "B", "N": 100},  # more than previous → error
