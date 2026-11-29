@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Structured exclusion reasons: an optional per-node `exclusion_reasons`
+  list, e.g. `[{"label": "Declined", "n": 12}, ...]`, in `plot_cfd` and
+  the Interactive Generator. Each reason is drawn as a bullet with its
+  count below the exclusion label, which then carries the total; in the
+  `white` and `colorful` styles inside the exclusion box, in the
+  `minimal` style as side text. The counts must add up to the computed
+  exclusion (previous N minus N): Python raises `ValueError` and the
+  generator shows the same message otherwise. No unspecified remainder
+  is allowed; exclusions without a known reason are listed explicitly,
+  e.g. as `{"label": "Reason not recorded", "n": 3}`. Nodes without the
+  key render as before, and `exclusion_description` stays available as
+  free text or as the heading of the list. `export()` and
+  `plot_and_export()` carry the field into `.cohort.json`.
 - README: a "Scope" note saying that the package draws single-column
   flows, with pointers to R packages for multi-arm CONSORT (`consort`,
   `flowchart`) and PRISMA 2020 (`PRISMA2020`) diagrams.

@@ -62,6 +62,102 @@ export function wrapLines(text, width) {
   return lines;
 }
 
+// --- Structured exclusion reasons ---
+// Mirrors _check_exclusion_reasons (src/pycohortflow/cfd.py) and
+// _counted_lines / _exclusion_lines (src/pycohortflow/cfd_util.py): same
+// rules, same messages, same lines.
+
+// Bullet and hanging indent of a reason line (the strings Python uses).
+// When drawing, the indent is replaced by the measured width of the
+// bullet, so wrapped lines align exactly in any font.
+const REASON_BULLET = "• ";
+const REASON_INDENT = "   ";
+
+/**
+ * Validates node i's optional `exclusion_reasons` and returns them as
+ * [{label, n}] (labels trimmed); [] when absent, null or empty. Throws an
+ * Error when the list is malformed or the counts do not add up to the
+ * exclusion (nPrev - N); no unspecified remainder is allowed.
+ */
+export function checkExclusionReasons(i, node, nPrev) {
+  const reasons = node.exclusion_reasons;
+  if (reasons === undefined || reasons === null) return [];
+  if (!Array.isArray(reasons)) {
+    throw new Error(`Node ${i}: 'exclusion_reasons' must be a list of entries with 'label' and 'n'.`);
+  }
+  if (!reasons.length) return [];
+  if (i === 0) {
+    throw new Error("Node 0 is the first step and has no exclusion, so it cannot have 'exclusion_reasons'.");
+  }
+
+  const pairs = reasons.map((reason, j) => {
+    const where = `Node ${i}, exclusion reason ${j}`;
+    if (reason === null || typeof reason !== "object" || Array.isArray(reason)) {
+      throw new Error(`${where}: expected an entry with 'label' and 'n'.`);
+    }
+    if (typeof reason.label !== "string" || !reason.label.trim()) {
+      throw new Error(`${where}: 'label' must be a non-empty string.`);
+    }
+    if (typeof reason.n !== "number" || !(reason.n >= 0)) {
+      throw new Error(`${where}: 'n' must be a non-negative number.`);
+    }
+    return { label: reason.label.trim(), n: reason.n };
+  });
+
+  const total = pairs.reduce((sum, r) => sum + r.n, 0);
+  const nCurr = node.N;
+  const nExcluded = nPrev - nCurr;
+  if (total < nExcluded) {
+    const missing = nExcluded - total;
+    throw new Error(
+      `Node ${i}: the exclusion reasons add up to ${total}, but ${nExcluded} ` +
+      `participants were excluded (N went from ${nPrev} to ${nCurr}). ` +
+      `Every excluded participant needs a reason: for the ${missing} without one, ` +
+      `add a reason such as {"label": "Reason not recorded", "n": ${missing}}.`
+    );
+  }
+  if (total > nExcluded) {
+    throw new Error(
+      `Node ${i}: the exclusion reasons add up to ${total}, but only ${nExcluded} ` +
+      `participants were excluded (N went from ${nPrev} to ${nCurr}). ` +
+      "Count each excluded participant under exactly one reason."
+    );
+  }
+  return pairs;
+}
+
+/** Wraps text and appends "(n = <n>)" without splitting the count. */
+export function countedLines(text, n, width) {
+  const count = `(n = ${n})`;
+  const lines = wrapLines(text, width);
+  const last = lines.length - 1;
+  if (last >= 0 && lines[last].length + 1 + count.length <= width) lines[last] += " " + count;
+  else lines.push(count);
+  return lines;
+}
+
+/**
+ * Text lines of an exclusion box or side text. Without reasons: the
+ * description, then the total on a line of its own. With reasons: the
+ * description with the total as heading, then one bullet per reason.
+ */
+export function exclusionLines(description, nExcluded, reasons, width) {
+  if (!reasons.length) return [...wrapLines(description, width), `(n = ${nExcluded})`];
+  const lines = countedLines(description, nExcluded, width);
+  for (const { label, n } of reasons) {
+    const wrapped = countedLines(label, n, width - REASON_BULLET.length);
+    lines.push(REASON_BULLET + wrapped[0], ...wrapped.slice(1).map(l => REASON_INDENT + l));
+  }
+  return lines;
+}
+
+let measureCtx = null;
+function italicTextWidth(str, sizePx) {
+  measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
+  measureCtx.font = `italic ${sizePx}px Arial, sans-serif`;
+  return measureCtx.measureText(str).width;
+}
+
 // --- SVG Drawing ---
 function svgEl(tag, attrs = {}) {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -106,9 +202,10 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
   const nodes = data.map((d, i) => {
     const nPrev = i > 0 ? data[i-1].N : d.N;
     const exclN = nPrev - d.N;
+    const reasons = checkExclusionReasons(i, d, nPrev);
     const tLines = wrapLines(d.heading || `Step ${i+1}`, layout.main_title_width);
     const bLines = [`(n = ${d.N})`, ...(d.description ? ["", ...wrapLines(d.description, layout.main_text_width)] : [])];
-    const eLines = [...wrapLines(d.exclusion_description || "Excluded", layout.exclusion_text_width), `(n = ${exclN})`];
+    const eLines = exclusionLines(d.exclusion_description || "Excluded", exclN, reasons, layout.exclusion_text_width);
 
     const mainH = Math.max(geom.min_main_height,
       geom.padding + (tLines.length * geom.title_line_height) + geom.title_body_gap + (bLines.length * geom.body_line_height));
@@ -119,7 +216,7 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
     const exclTextH = (eLines.length * txt.fontsize_exclusion * 1.33 * 1.2) / S;
 
     return {
-      ...d, exclN, tLines, bLines, eLines, mainH, exclH, exclTextH,
+      ...d, exclN, tLines, bLines, eLines, mainH, exclH, exclTextH, hasReasons: reasons.length > 0,
       color: resolveColor(d.color, mColors[i]),
       exclColor: resolveColor(d.exclusion_color, eColors[i]),
       headingWeight: d.heading_fontweight || headingWeightDefault
@@ -219,23 +316,31 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
         const eSz = txt.fontsize_exclusion * 1.33;
         const eTextH = n.eLines.length * eSz * 1.2 / S;
 
-        if (exclusionMode === "text") {
-          // Plain italic side text, no box / no junction / no horizontal arrow.
-          // Anchored just to the right of the vertical arrow (ha=left, which
-          // runs along centerX).
-          const textLeftX = centerX + geom.clearance;
+        // Left-aligned italic exclusion lines starting at xPx (pixels). A
+        // reason's wrapped lines (REASON_INDENT prefix) are shifted by the
+        // measured width of the bullet instead of by spaces.
+        const bulletW = n.hasReasons ? italicTextWidth(REASON_BULLET, eSz) : 0;
+        const leftAlignedText = (xPx) => {
           const g = svgEl("g", { "font-family": "Arial, sans-serif", "text-anchor": "start", fill: "#000" });
           n.eLines.forEach((l, idx) => {
+            const indented = n.hasReasons && l.startsWith(REASON_INDENT);
             const t = svgEl("text", {
-              x: tx(textLeftX),
+              x: indented ? xPx + bulletW : xPx,
               y: ty(midY - eTextH/2) + idx * eSz * 1.2,
               "font-size": eSz, "font-weight": "normal", "font-style": "italic",
               "dominant-baseline": "hanging"
             });
-            t.textContent = l;
+            t.textContent = indented ? l.slice(REASON_INDENT.length) : l;
             g.appendChild(t);
           });
           svg.appendChild(g);
+        };
+
+        if (exclusionMode === "text") {
+          // Plain italic side text, no box / no junction / no horizontal arrow.
+          // Anchored just to the right of the vertical arrow (ha=left, which
+          // runs along centerX).
+          leftAlignedText(tx(centerX + geom.clearance));
         } else {
           const eLeft = exclX - layout.exclusion_box_width/2;
 
@@ -251,8 +356,17 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
           svg.appendChild(svgEl("circle", { cx: tx(centerX), cy: ty(midY), r: 4, fill: "#000" }));
           drawArrow(svg, tx(centerX), ty(midY), tx(eLeft), ty(midY), lines.connector_linewidth, lines.arrow_mutation_scale/2);
 
-          // Excl Text
-          text(n.eLines, exclX, midY - eTextH/2, eSz, "normal", "italic");
+          // Excl Text. A reason list reads as a list only when its lines
+          // share a left edge: centre the block in the box but left-align
+          // its lines (Matplotlib's multialignment="left").
+          if (n.hasReasons) {
+            const blockW = Math.max(...n.eLines.map(l => l.startsWith(REASON_INDENT)
+              ? bulletW + italicTextWidth(l.slice(REASON_INDENT.length), eSz)
+              : italicTextWidth(l, eSz)));
+            leftAlignedText(tx(exclX) - blockW / 2);
+          } else {
+            text(n.eLines, exclX, midY - eTextH/2, eSz, "normal", "italic");
+          }
         }
       }
     }

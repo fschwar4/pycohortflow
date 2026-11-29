@@ -141,7 +141,10 @@ def export(
 
     Args:
         data: Ordered list of cohort node dicts (same shape as
-            :func:`plot_cfd` accepts).  The list is not mutated.
+            :func:`plot_cfd` accepts).  The list is not mutated.  Every
+            node key, ``exclusion_reasons`` included, is copied to the
+            JSON unchanged; the generator applies the same checks as
+            :func:`plot_cfd`.
         style: Name of the built-in style used as the base.  One of
             ``"white"``, ``"colorful"``, ``"minimal"``.
         style_config_path: Optional path to a custom TOML style file
