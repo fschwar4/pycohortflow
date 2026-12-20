@@ -203,3 +203,9 @@ you actually used so readers can reproduce your analysis.
 A `CITATION.cff` file is included in the repository; GitHub's "Cite this
 repository" button and Zotero's importer will produce these citations
 automatically.
+
+Published studies that used `pycohortflow` are listed in the
+[documentation](https://fschwar4.github.io/pycohortflow/publications.html).
+If your study is missing, please
+[open an issue](https://github.com/fschwar4/pycohortflow/issues/new/choose)
+with the reference.

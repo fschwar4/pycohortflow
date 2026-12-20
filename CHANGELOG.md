@@ -31,6 +31,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   request checklist, and a code of conduct (`CODE_OF_CONDUCT.md`,
   Contributor Covenant 3.0). README and `docs/development.rst` link to
   them.
+- Docs: a "Publications using pycohortflow" page listing published
+  studies that used the package, with a request to report further ones
+  through GitHub issues. The docs start page, README and paper link to it.
+
+### Changed
+
+- Paper: the research impact statement now cites the first published
+  use of the package, a European multicentre registry analysis in
+  HemaSphere (Simon et al. 2026, doi:10.1002/hem3.70532), which used
+  version 0.1.2 for its patient-selection flow diagram.
 
 ### Fixed
 

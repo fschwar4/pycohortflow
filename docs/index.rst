@@ -77,6 +77,8 @@ Quickstart
      </div>
    </div>
 
+.. _citing-pycohortflow:
+
 Citing pycohortflow
 -------------------
 
@@ -100,6 +102,9 @@ two serve different purposes:
 
   Schwarz, Friedrich. *Pycohortflow.* Zenodo, 2026.
   https://doi.org/10.5281/zenodo.20052730
+
+Published studies that used the package are listed under
+:doc:`publications`.
 
 .. toctree::
    :maxdepth: 3
@@ -134,3 +139,4 @@ two serve different purposes:
    :hidden:
 
    roadmap
+   publications
