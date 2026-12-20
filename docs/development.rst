@@ -153,6 +153,15 @@ Dependabot (``.github/dependabot.yml``) opens a monthly pull request that
 bumps the pinned hook versions (Ruff, nbstripout), and another one for the
 GitHub Actions.  ``pre-commit autoupdate`` bumps the hook versions by hand.
 
+Dependabot does not track the jsPDF library that the Interactive Generator
+uses for its PDF export: ``docs/_static/js/jspdf.umd.min.js`` is
+``dist/jspdf.umd.min.js`` from the npm package ``jspdf``, copied unchanged,
+so update it by hand — check the downloaded package against the
+``integrity`` hash that npm publishes for it, replace the file, and set the
+version and the Subresource Integrity hash of the CDN fallback
+(``JSPDF_CDN`` and ``JSPDF_CDN_SRI`` in ``docs/_static/js/exporter.js``) to
+match.
+
 CI rejects pushes and pull requests that fail any hook (see below).
 
 Continuous Integration

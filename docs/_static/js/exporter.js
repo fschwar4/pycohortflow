@@ -3,7 +3,7 @@
  *
  * - SVG: direct serialisation
  * - PNG: SVG → data URI → Image → Canvas → Blob
- * - PDF: loads jsPDF UMD from CDN (self-contained build), then Canvas → PDF
+ * - PDF: loads the vendored jsPDF UMD build (CDN fallback), then Canvas → PDF
  *
  * Both PNG and PDF use data URIs (not Blob URLs) for the SVG → Canvas step
  * to avoid tainted-canvas security restrictions.
@@ -54,17 +54,25 @@ function svgToCanvas(svgElement, scale = 2) {
 
 /**
  * Load a script by URL (returns a Promise). Skips if already loaded.
+ * With `integrity`, the script is loaded with Subresource Integrity (CORS mode).
  */
-function loadScript(src) {
+function loadScript(src, integrity) {
   return new Promise((resolve, reject) => {
     if (document.querySelector(`script[src="${src}"]`)) {
       resolve();
       return;
     }
     const script = document.createElement("script");
+    if (integrity) {
+      script.integrity = integrity;
+      script.crossOrigin = "anonymous";
+    }
     script.src = src;
     script.onload = resolve;
-    script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
+    script.onerror = () => {
+      script.remove(); // so that a later attempt loads it again
+      reject(new Error(`Failed to load script: ${src}`));
+    };
     document.head.appendChild(script);
   });
 }
@@ -99,10 +107,14 @@ export async function downloadPNG(svgElement) {
 
 // ─── PDF Export ─────────────────────────────────────────────────────────────
 
-// Local UMD build (self-contained, all deps bundled, registers window.jspdf).
-// Falls back to CDN if local file is missing.
+// Vendored jsPDF 4.2.1 UMD build (self-contained, all deps bundled, registers
+// window.jspdf): dist/jspdf.umd.min.js from the npm package, copied unchanged.
+// Falls back to the identical file on cdnjs if the local file is missing.
+// When updating jsPDF, keep the version in JSPDF_CDN and the SRI hash in step.
 const JSPDF_LOCAL = "_static/js/jspdf.umd.min.js";
-const JSPDF_CDN = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.3/jspdf.umd.min.js";
+const JSPDF_CDN = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js";
+const JSPDF_CDN_SRI =
+  "sha512-plOdviVmws4Y3JAvbnpfKb2hVxKM1lCwsi3vmElYRj+tiDLffZ4FVUj5a8vyKJ9pIgl8JCAHEJ4D1iUKBecswg==";
 
 export async function downloadPDF(svgElement) {
   try {
@@ -112,7 +124,7 @@ export async function downloadPDF(svgElement) {
         await loadScript(JSPDF_LOCAL);
       } catch {
         console.warn("Local jsPDF not found, trying CDN...");
-        await loadScript(JSPDF_CDN);
+        await loadScript(JSPDF_CDN, JSPDF_CDN_SRI);
       }
     }
 

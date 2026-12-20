@@ -54,6 +54,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now cites Alim Dayim, *consort: Create CONSORT Diagram* (CRAN,
   version 1.2.4), under the new key `Dayim2026`.
 
+### Security
+
+- Interactive Generator: the bundled jsPDF library (PDF export) is
+  updated from 4.1.0 to 4.2.1, which fixes five advisories published in
+  February and March 2026 (CVE-2026-31938, CVE-2026-31898,
+  CVE-2026-25940, CVE-2026-25755, CVE-2026-25535). The generator passes
+  jsPDF only a PNG rendered from its own diagram and reaches none of the
+  affected code paths. The CDN fallback, used only when the local copy
+  cannot be loaded, now loads the same version instead of 3.0.3 and is
+  checked with Subresource Integrity; after a failed load, the next
+  export tries again.
+
 ## [0.2.0] - 2026-11-25
 
 Requires Python 3.10 or newer (Python 3.9 support is dropped). The
