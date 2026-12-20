@@ -112,7 +112,7 @@ A JavaScript port of the layout algorithm ships embedded in the Sphinx documenta
 
 Styling is externalised. Three built-in TOML styles (`white`, `colorful`, `minimal`) cover common publication needs. User TOML files can override individual parameters on top of a base style, and per-node fields allow exceptional overrides for individual boxes (for example, a non-default colour for the last node). The same layered configuration is consumed by both the Python and the JavaScript implementations, so the visual result is determined by the style file rather than by the runtime.
 
-The package is implemented in pure Python with `matplotlib` and `tomli-w` as runtime dependencies (plus `tomli` on Python < 3.11; on 3.11+ the standard-library `tomllib` is used). The package is tested via a unit-test suite and an end-to-end notebook test executed via `nbmake`, which re-renders the example cohort with all built-in styles on every CI run. Documentation is auto-deployed to GitHub Pages via GitHub Actions from the same repository. The package is distributed through PyPI under the [EUPL-1.2 licence](https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12). Releases are archived on Zenodo with a concept DOI for citation and version-specific DOIs for each tagged release; the project additionally ships a `CITATION.cff` file so that GitHub's "Cite this repository" action returns a structured citation. The accompanying preprint is published on [OSF MetaArXiv](https://doi.org/10.31222/osf.io/ncya2).
+The package is implemented in pure Python with `matplotlib` and `tomli-w` as runtime dependencies (plus `tomli` on Python < 3.11; on 3.11+ the standard-library `tomllib` is used). The package is tested via a unit-test suite and an end-to-end notebook test executed via `nbmake`, which re-renders the example cohort with all built-in styles on every CI run. Documentation is auto-deployed to GitHub Pages via GitHub Actions from the same repository. The package is distributed through PyPI under the [EUPL-1.2 licence](https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12). Releases are archived on Zenodo with a concept DOI for citation and version-specific DOIs for each tagged release; the project additionally ships a `CITATION.cff` file so that GitHub's "Cite this repository" action returns a structured citation. The accompanying preprint is published on [OSF MetaArXiv](https://doi.org/10.31222/osf.io/ncya2_v1).
 
 ::: {#fig-styles layout-ncol=3}
 ![`white`](../docs/_static/clinical_flow_chart_white.png){#fig-white}
@@ -154,7 +154,7 @@ Documentation is available at <https://fschwar4.github.io/pycohortflow/>.
 The interactive browser generator is available at <https://fschwar4.github.io/pycohortflow/generator.html>.  
 The Python package is distributed through PyPI: <https://pypi.org/project/pycohortflow/>.  
 Zenodo Concept DOI: <https://doi.org/10.5281/zenodo.20052730>.  
-OSF persistent DOI: <https://doi.org/10.31222/osf.io/ncya2>.
+OSF preprint DOI: <https://doi.org/10.31222/osf.io/ncya2_v1>.
 
 # References
 

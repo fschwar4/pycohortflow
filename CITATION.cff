@@ -24,9 +24,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.24544819
     description: Zenodo Software Version DOI (v0.2.0)
-  - type: doi
-    value: 10.31222/osf.io/ncya2
-    description: OSF Preprint (Technical Paper) Concept DOI
+  - type: url
+    value: 'https://osf.io/ncya2'
+    description: OSF Preprint (Technical Paper), page of the latest version
   - type: doi
     value: 10.31222/osf.io/ncya2_v1
     description: OSF Preprint (Technical Paper) Version DOI
@@ -68,6 +68,6 @@ preferred-citation:
       given-names: Friedrich
       orcid: "https://orcid.org/0009-0001-1167-8365"
   year: 2026
-  doi: "10.31222/osf.io/ncya2"
-  url: "https://doi.org/10.31222/osf.io/ncya2"
+  doi: "10.31222/osf.io/ncya2_v1"
+  url: "https://doi.org/10.31222/osf.io/ncya2_v1"
   notes: "Preprint on MetaArXiv (OSF Preprints)."

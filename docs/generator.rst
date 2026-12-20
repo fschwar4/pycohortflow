@@ -25,7 +25,7 @@ the generator shows an error when they do not add up to the exclusion
    - **Paper** (methodology and design):
      Schwarz, F. (2026). *pycohortflow: Lightweight, customisable
      cohort flow diagrams in Python and JavaScript.* MetaArXiv.
-     https://doi.org/10.31222/osf.io/ncya2
+     https://doi.org/10.31222/osf.io/ncya2_v1
    - **Software version** (for reproducibility):
      Schwarz, Friedrich. *Pycohortflow.* Zenodo, 2026.
      https://doi.org/10.5281/zenodo.20052730

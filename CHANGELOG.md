@@ -38,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docs: a "Publications using pycohortflow" page listing published
   studies that used the package, with a request to report further ones
   through GitHub issues. The docs start page, README and paper link to it.
+- README and docs, "Citing pycohortflow": an example (a sentence for the
+  methods section and both references in Vancouver style), a table of
+  the Zenodo version DOIs, and notes on getting a citation counted.
+  `docs/development.rst` describes how to record the version DOI after a
+  release.
 
 ### Changed
 
@@ -53,6 +58,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Paper: the `consort` reference named the wrong author and title; it
   now cites Alim Dayim, *consort: Create CONSORT Diagram* (CRAN,
   version 1.2.4), under the new key `Dayim2026`.
+- The preprint DOI `10.31222/osf.io/ncya2`, given as a concept DOI in
+  `CITATION.cff` (including the preferred citation that GitHub's "Cite
+  this repository" button shows), `.zenodo.json`, the docs and the paper,
+  is not registered and does not resolve: OSF registers DOIs per preprint
+  version only. They now use `10.31222/osf.io/ncya2_v1`, as the README
+  already did; `CITATION.cff` lists `https://osf.io/ncya2` as the page of
+  the latest version.
 
 ### Security
 

@@ -339,7 +339,30 @@ notifications.
    Keep the ``CHANGELOG.md`` file up to date **before** tagging.  The
    release workflow is: update changelog → bump version in
    ``pyproject.toml`` → commit → tag → push → publish to PyPI →
-   create GitHub release.
+   create GitHub release → record the version DOI.
+
+Version DOI (Zenodo)
+--------------------
+
+Publishing the GitHub release makes Zenodo archive the version and mint
+its version DOI; the concept DOI ``10.5281/zenodo.20052730`` stays the
+same.  Look up the new DOI:
+
+.. code-block:: bash
+
+   curl -s "https://zenodo.org/api/records?q=conceptrecid:20052730&all_versions=true&sort=mostrecent&size=3"
+
+Then record it in a follow-up commit (``docs(citation): …``):
+
+- ``CITATION.cff``: the "Zenodo Software Version DOI" identifier.
+- ``README.md`` and ``docs/index.rst``, section "Citing pycohortflow":
+  a new row in the table of version DOIs (see :ref:`version-dois`), and
+  the version and DOI of reference 24 in the example.
+
+The preprint DOI ``10.31222/osf.io/ncya2_v1`` names the first version of
+the OSF preprint.  OSF registers a DOI per preprint version only (a new
+version gets ``_v2``); there is no DOI without the suffix, so do not
+shorten it.
 
 Changelog
 ---------

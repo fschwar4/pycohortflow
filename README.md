@@ -209,3 +209,39 @@ Published studies that used `pycohortflow` are listed in the
 If your study is missing, please
 [open an issue](https://github.com/fschwar4/pycohortflow/issues/new/choose)
 with the reference.
+
+### Example
+
+A sentence for the methods section, with both references in Vancouver
+style as used by BMC and many medical journals (adapt them to your
+journal's reference style):
+
+> The patient flow diagram (Fig. 1) was created with pycohortflow, version 0.2.0 [23, 24].
+
+23. Schwarz F. pycohortflow: lightweight, customisable cohort flow diagrams in
+    Python and JavaScript. MetaArXiv [Preprint]. 2026.
+    https://doi.org/10.31222/osf.io/ncya2_v1.
+24. Schwarz F. pycohortflow (version 0.2.0). Zenodo. 2026.
+    https://doi.org/10.5281/zenodo.24544819.
+
+### Version DOIs
+
+| Version     | DOI |
+|-------------|-----|
+| 0.2.0       | [10.5281/zenodo.24544819](https://doi.org/10.5281/zenodo.24544819) |
+| 0.1.4       | [10.5281/zenodo.20058123](https://doi.org/10.5281/zenodo.20058123) |
+| 0.1.3       | [10.5281/zenodo.20052731](https://doi.org/10.5281/zenodo.20052731) |
+| 0.1.0–0.1.2 | none: cite the concept DOI [10.5281/zenodo.20052730](https://doi.org/10.5281/zenodo.20052730) and name the version in the text |
+
+`pycohortflow.__version__` shows the version you have installed.
+
+### Getting the citation counted
+
+- Put both DOIs in the reference list, not only in the text, a figure
+  legend or the supplement. Citation indexes such as Crossref, OpenAlex
+  and Google Scholar, and the citation count on Zenodo, take citations
+  from the reference list; a DOI given elsewhere is usually missed.
+- If the diagram appears only in the supplement, still cite the package
+  in the methods section of the main text.
+- When checking the proofs, make sure the DOIs are still in the
+  references.

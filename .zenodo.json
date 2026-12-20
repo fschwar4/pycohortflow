@@ -27,12 +27,6 @@
   "related_identifiers": [
     {
       "scheme": "doi",
-      "identifier": "10.31222/osf.io/ncya2",
-      "relation": "isDescribedBy",
-      "resource_type": "publication-preprint"
-    },
-    {
-      "scheme": "doi",
       "identifier": "10.31222/osf.io/ncya2_v1",
       "relation": "isDescribedBy",
       "resource_type": "publication-preprint"
