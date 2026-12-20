@@ -7,6 +7,8 @@ body:
       value: |
         Thanks for taking the time to report a problem. Please search the
         [existing issues](https://github.com/fschwar4/pycohortflow/issues) first.
+        For a security problem, do not use this form: follow the
+        [security policy](https://github.com/fschwar4/pycohortflow/blob/main/SECURITY.md).
 
   - type: dropdown
     id: component

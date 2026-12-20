@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   request checklist, and a code of conduct (`CODE_OF_CONDUCT.md`,
   Contributor Covenant 3.0). README and `docs/development.rst` link to
   them.
+- Security policy (`SECURITY.md`): which versions get fixes, how to
+  report a vulnerability privately, and what happens next.
+  `CONTRIBUTING.md`, the bug report form and `docs/development.rst`
+  point to it.
 - Docs: a "Publications using pycohortflow" page listing published
   studies that used the package, with a request to report further ones
   through GitHub issues. The docs start page, README and paper link to it.

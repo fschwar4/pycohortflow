@@ -7,6 +7,8 @@ request features, ask questions and open a pull request is described in
 `CONTRIBUTING.md <https://github.com/fschwar4/pycohortflow/blob/main/CONTRIBUTING.md>`_;
 everyone taking part follows the
 `Code of Conduct <https://github.com/fschwar4/pycohortflow/blob/main/CODE_OF_CONDUCT.md>`_.
+Security problems are reported privately as described in the
+`security policy <https://github.com/fschwar4/pycohortflow/blob/main/SECURITY.md>`_.
 
 Local Development Setup
 -----------------------
@@ -76,6 +78,7 @@ Project Layout
    ├── pyproject.toml             # project metadata & build config
    ├── CONTRIBUTING.md            # issues, getting help, pull requests
    ├── CODE_OF_CONDUCT.md         # Contributor Covenant 3.0
+   ├── SECURITY.md                # how to report a vulnerability
    ├── CHANGELOG.md               # release history (Keep a Changelog)
    ├── CITATION.cff               # citation metadata ("Cite this repository")
    ├── .zenodo.json               # Zenodo release metadata

@@ -15,6 +15,8 @@ Please search the existing issues first.
   already be planned.
 - **Questions:** check the [documentation](https://fschwar4.github.io/pycohortflow/)
   first. If it does not answer your question, open a blank issue.
+- **Security problems:** do not open an issue. Report them privately as described in
+  the [security policy](SECURITY.md).
 
 ## Contributing code
 
