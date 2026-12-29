@@ -143,7 +143,9 @@ export async function downloadPDF(svgElement) {
       unit: "mm",
       format: [wMm + 10, hMm + 10],
     });
-    pdf.addImage(imgData, "PNG", 5, 5, wMm, hMm);
+    // Without a compression argument jsPDF embeds the raw pixels (over 10 MB
+    // for a typical diagram). "FAST" is lossless (Flate, as in PNG).
+    pdf.addImage(imgData, "PNG", 5, 5, wMm, hMm, undefined, "FAST");
     pdf.save("cohort_flow.pdf");
 
   } catch (e) {
