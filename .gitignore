@@ -42,6 +42,9 @@ warnings_sphinx_build.txt
 pytest-output.txt
 *_failed.txt
 
+# Research data (contains test answers and article text): never commit
+/data
+
 # Local agent settings (path of the clone, see AGENTS.md)
 AGENTS.local.md
 
