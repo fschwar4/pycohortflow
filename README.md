@@ -178,7 +178,7 @@ edit that file (and run `python scripts/sync_roadmap.py`) to update it.
 - [ ] Add: Python-based PRISMA2020 style generation, if necessary
 - [ ] Add: Diagrams for multiple Arms (e.g. something like CONSORT style)
 - [ ] Add: Multi-source / multi-center patient recruitment — support several parallel input streams (e.g. one box per recruiting site or registry) that merge into a single downstream cohort flow, including aggregated participant counts and per-source labelling
-- [ ] Add: Full test coverage — assert per-node `color` and `exclusion_color` overrides actually change rendered `facecolor`; assert `[exclusion] mode` can be overridden via a custom TOML file; cover the `verbose=True` print path; consider an image-comparison regression test
+- [x] Add: Full test coverage — assert per-node `color` and `exclusion_color` overrides actually change rendered `facecolor`; assert `[exclusion] mode` can be overridden via a custom TOML file; cover the `verbose=True` print path; consider an image-comparison regression test (delivered as tests in `test_cfd.py` and a normalised-SVG regression test, with coverage reported in CI; unreleased)
 - [ ] Consider: switch the `verbose=True` print path to standard Python `logging` so callers can control level, destination and handlers without per-call flags
 <!-- ROADMAP-END -->
 

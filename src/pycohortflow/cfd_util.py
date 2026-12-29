@@ -532,7 +532,6 @@ def load_style_config(style="white", custom_config_path=None):
             "box_linewidth": 1,
             "connector_linewidth": 1,
             "arrow_mutation_scale": 20,
-            "junction_radius": 0.004,
         },
         "colors": {
             "allow_named_colors": True,

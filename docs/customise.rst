@@ -145,7 +145,6 @@ highlighting the first and last steps in the ``minimal`` style.
    box_linewidth = 1           # box border width
    connector_linewidth = 1     # arrow line width
    arrow_mutation_scale = 20   # arrow-head size
-   junction_radius = 0.004     # radius of the junction dot
 
 ``[colors]`` — Colour Gradient
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -169,10 +168,10 @@ In the ``white`` style, all four colour values are ``"#ffffff"``.
 
    [exclusion]
    mode = "box"   # "box" (default) draws a side-card with a horizontal
-                  # arrow and junction dot.  "text" renders the
-                  # exclusion description as plain italic text next to
-                  # the vertical arrow — no box, no junction, no
-                  # horizontal arrow.  Used by the ``minimal`` style.
+                  # arrow.  "text" renders the exclusion description as
+                  # plain italic text next to the vertical arrow — no
+                  # box, no horizontal arrow.  Used by the ``minimal``
+                  # style.
 
 Transparent Background
 -----------------------

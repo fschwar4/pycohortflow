@@ -489,9 +489,9 @@ def plot_cfd(
                 mid_y = (prev_btm + curr_top) / 2
 
                 if exclusion_mode == "text":
-                    # Plain italic side text, no box / no junction / no
-                    # horizontal arrow. Anchored just to the right of
-                    # the vertical arrow (which runs along center_x).
+                    # Plain italic side text, no box / no horizontal
+                    # arrow. Anchored just to the right of the vertical
+                    # arrow (which runs along center_x).
                     text_x = center_x + geom["clearance"]
                     ax.text(
                         text_x,
@@ -520,15 +520,7 @@ def plot_cfd(
                     )
                     ax.add_patch(ebox)
 
-                    # Junction dot & horizontal arrow
-                    ax.add_patch(
-                        patches.Circle(
-                            (center_x, mid_y),
-                            radius=lines["junction_radius"],
-                            facecolor="black",
-                            zorder=4,
-                        )
-                    )
+                    # Horizontal arrow
                     ax.annotate(
                         "",
                         xy=(excl_x, mid_y),

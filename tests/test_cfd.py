@@ -229,6 +229,142 @@ class TestSaving:
         assert (tmp_path / "cwd_chart.png").exists()
 
 
+class TestVerbose:
+    """Tests for the ``verbose`` flag that reports written files."""
+
+    def test_verbose_prints_each_saved_file(self, sample_data, tmp_path, capsys):
+        """Verify verbose=True prints one ``Saved: <path>`` line per format."""
+        fig, _ = plot_cfd(
+            sample_data,
+            save_dir=tmp_path,
+            img_name="chart",
+            save_format=["png", ".svg"],
+            verbose=True,
+        )
+        plt.close(fig)
+        lines = capsys.readouterr().out.splitlines()
+        assert lines == [f"Saved: {tmp_path / 'chart.png'}", f"Saved: {tmp_path / 'chart.svg'}"]
+        assert (tmp_path / "chart.svg").exists()
+
+    def test_silent_by_default(self, sample_data, tmp_path, capsys):
+        """Verify nothing is printed when verbose is left at False."""
+        fig, _ = plot_cfd(sample_data, save_dir=tmp_path, img_name="chart")
+        plt.close(fig)
+        assert capsys.readouterr().out == ""
+        assert (tmp_path / "chart.png").exists()
+
+
+# ---------------------------------------------------------------------------
+# Per-node colour overrides
+# ---------------------------------------------------------------------------
+
+
+def _box_colours(ax):
+    """Return the facecolours of the main and exclusion boxes as hex strings."""
+    from matplotlib.colors import to_hex
+    from matplotlib.patches import FancyBboxPatch
+
+    main, excl = [], []
+    for patch in ax.patches:
+        if isinstance(patch, FancyBboxPatch):
+            centre_x = patch.get_x() + patch.get_width() / 2
+            target = main if abs(centre_x) < 1e-9 else excl
+            target.append(to_hex(patch.get_facecolor()))
+    return main, excl
+
+
+class TestNodeColourOverrides:
+    """Per-node ``color`` / ``exclusion_color`` change the rendered facecolour."""
+
+    def test_overrides_change_facecolor(self, sample_data):
+        """Verify overridden nodes get their colour and the others keep the style's."""
+        data = [dict(d) for d in sample_data]
+        data[1]["color"] = "#123456"
+        data[2]["color"] = "steelblue"
+        data[1]["exclusion_color"] = "tab:red"
+
+        fig, ax = plot_cfd(data, style="colorful")
+        main, excl = _box_colours(ax)
+        fig_ref, ax_ref = plot_cfd(sample_data, style="colorful")
+        ref_main, ref_excl = _box_colours(ax_ref)
+        plt.close(fig)
+        plt.close(fig_ref)
+
+        assert main == [ref_main[0], "#123456", "#4682b4"]
+        assert excl == ["#d62728", ref_excl[1]]
+
+    def test_named_colour_rejected_when_disallowed(self, sample_data, tmp_path):
+        """Verify ``allow_named_colors = false`` rejects a per-node colour name."""
+        toml_file = tmp_path / "hex_only.toml"
+        toml_file.write_text("[colors]\nallow_named_colors = false\n")
+        data = [dict(d) for d in sample_data]
+        data[0]["color"] = "steelblue"
+        with pytest.raises(ValueError, match="allow_named_colors"):
+            plot_cfd(data, style_config_path=toml_file)
+
+
+# ---------------------------------------------------------------------------
+# No junction dots
+# ---------------------------------------------------------------------------
+
+
+class TestNoJunctionDots:
+    """The exclusion arrow branches off the vertical arrow without a dot."""
+
+    def test_old_style_key_is_ignored(self, sample_data, tmp_path):
+        """Verify a TOML file with the removed ``junction_radius`` still works."""
+        from matplotlib.patches import Circle
+
+        toml_file = tmp_path / "old_key.toml"
+        toml_file.write_text("[lines]\njunction_radius = 0.1\n")
+        fig, ax = plot_cfd(sample_data, style_config_path=toml_file)
+        plt.close(fig)
+        assert not any(isinstance(p, Circle) for p in ax.patches)
+
+
+# ---------------------------------------------------------------------------
+# [exclusion] mode from a custom TOML file
+# ---------------------------------------------------------------------------
+
+
+class TestExclusionModeOverride:
+    """``[exclusion] mode`` can be switched by a custom TOML file."""
+
+    @staticmethod
+    def _exclusion_artists(ax):
+        """Return ``(exclusion boxes, italic texts)`` drawn on *ax*."""
+        from matplotlib.patches import FancyBboxPatch
+
+        boxes = [
+            p
+            for p in ax.patches
+            if isinstance(p, FancyBboxPatch) and abs(p.get_x() + p.get_width() / 2) > 1e-9
+        ]
+        italic = [t for t in ax.texts if t.get_fontstyle() == "italic"]
+        return boxes, italic
+
+    def test_text_mode_on_white_style(self, sample_data, tmp_path):
+        """Verify ``mode = "text"`` replaces the exclusion boxes by side text."""
+        toml_file = tmp_path / "text_mode.toml"
+        toml_file.write_text('[exclusion]\nmode = "text"\n')
+        fig, ax = plot_cfd(sample_data, style="white", style_config_path=toml_file)
+        boxes, italic = self._exclusion_artists(ax)
+        plt.close(fig)
+        assert boxes == []
+        assert len(italic) == len(sample_data) - 1
+        assert {t.get_horizontalalignment() for t in italic} == {"left"}
+
+    def test_box_mode_on_minimal_style(self, sample_data, tmp_path):
+        """Verify ``mode = "box"`` brings the exclusion boxes back in 'minimal'."""
+        toml_file = tmp_path / "box_mode.toml"
+        toml_file.write_text('[exclusion]\nmode = "box"\n')
+        fig, ax = plot_cfd(sample_data, style="minimal", style_config_path=toml_file)
+        boxes, italic = self._exclusion_artists(ax)
+        plt.close(fig)
+        assert len(boxes) == len(sample_data) - 1
+        assert {t.get_horizontalalignment() for t in italic} == {"center"}
+
+
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------

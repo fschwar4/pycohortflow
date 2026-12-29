@@ -28,7 +28,7 @@ const FALLBACK_CONFIG = Object.freeze({
   },
   lines: {
     box_linewidth: 1, connector_linewidth: 1,
-    arrow_mutation_scale: 20, junction_radius: 0.004,
+    arrow_mutation_scale: 20,
   },
   colors: {
     allow_named_colors: true,

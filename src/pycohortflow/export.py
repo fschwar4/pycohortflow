@@ -45,6 +45,7 @@ from pycohortflow.cfd_util import (
     _package_version,
     apply_kwarg_overrides,
     load_style_config,
+    resolve_color,
 )
 
 __all__ = ["export"]
@@ -68,11 +69,12 @@ def _resolve_full_config(
     return cfg
 
 
-def _bake_palette_into_data(
+def _bake_colours_into_data(
     data: list[dict[str, Any]],
     kwargs: dict[str, Any],
+    allow_named_colors: bool = True,
 ) -> list[dict[str, Any]]:
-    """Return a deep copy of *data* with palette kwargs baked in.
+    """Return a deep copy of *data* with its colours baked in as hex.
 
     ``main_palette``/``exclusion_palette`` kwargs to ``plot_cfd`` have
     no TOML equivalent (the TOML schema only carries gradient
@@ -81,22 +83,28 @@ def _bake_palette_into_data(
     ``"exclusion_color"`` entry in the exported JSON.
 
     Existing per-node overrides take precedence over the palette,
-    matching :func:`plot_cfd`'s own colour-resolution semantics (the
-    ``node.get("color", main_palette[i])`` fallback chain).  The
-    original input list is never mutated; nested mutable values inside
-    each node are deep-copied so callers can mutate the result without
-    affecting their input.
+    matching :func:`plot_cfd`'s own colour-resolution semantics (``None``
+    counts as missing).  Every colour is written as ``#rrggbb``: a browser
+    does not know all Matplotlib colour specifications (``"xkcd:sky blue"``,
+    ``"0.5"``, RGB tuples), and ``"C0"`` depends on the rcParams of the
+    session that drew the figure.  The original input list is never
+    mutated; nested mutable values inside each node are deep-copied so
+    callers can mutate the result without affecting their input.
     """
-    main_palette = kwargs.get("main_palette")
-    excl_palette = kwargs.get("exclusion_palette")
+    palettes = {
+        "color": kwargs.get("main_palette") or [],
+        "exclusion_color": kwargs.get("exclusion_palette") or [],
+    }
 
     baked: list[dict[str, Any]] = []
     for i, node in enumerate(data):
         new_node = copy.deepcopy(node)
-        if main_palette and "color" not in new_node and i < len(main_palette):
-            new_node["color"] = main_palette[i]
-        if excl_palette and "exclusion_color" not in new_node and i < len(excl_palette):
-            new_node["exclusion_color"] = excl_palette[i]
+        for key, palette in palettes.items():
+            colour = new_node.get(key)
+            if colour is None and i < len(palette):
+                colour = palette[i]
+            if colour is not None:
+                new_node[key] = resolve_color(colour, colour, allow_named_colors)
         baked.append(new_node)
     return baked
 
@@ -143,8 +151,8 @@ def export(
         data: Ordered list of cohort node dicts (same shape as
             :func:`plot_cfd` accepts).  The list is not mutated.  Every
             node key, ``exclusion_reasons`` included, is copied to the
-            JSON unchanged; the generator applies the same checks as
-            :func:`plot_cfd`.
+            JSON unchanged, except that colours become ``#rrggbb``; the
+            generator applies the same checks as :func:`plot_cfd`.
         style: Name of the built-in style used as the base.  One of
             ``"white"``, ``"colorful"``, ``"minimal"``.
         style_config_path: Optional path to a custom TOML style file
@@ -164,7 +172,9 @@ def export(
             ``dpi`` and ``figsize`` are baked into the TOML's
             ``[figure]`` section; ``main_palette`` /
             ``exclusion_palette`` are baked into per-node ``"color"`` /
-            ``"exclusion_color"`` entries in the data JSON.
+            ``"exclusion_color"`` entries in the data JSON.  All per-node
+            colours are written as ``#rrggbb``, so Matplotlib colour
+            names reach the browser as the colour Python drew.
 
     Returns:
         A dict with these keys:
@@ -178,9 +188,10 @@ def export(
         * ``"toml_path"`` (:class:`pathlib.Path` | ``None``) — same.
 
     Raises:
-        ValueError: If *style* is not a recognised built-in style, or
-            if exactly one of *out_dir* / *basename* is provided
-            (both or neither, never just one).
+        ValueError: If *style* is not a recognised built-in style, if a
+            colour is invalid (as in :func:`plot_cfd`), or if exactly one
+            of *out_dir* / *basename* is provided (both or neither, never
+            just one).
 
     Example:
         Export and round-trip in Python::
@@ -208,10 +219,12 @@ def export(
 
     # 1. Resolve the full TOML config (this also validates `style`).
     cfg = _resolve_full_config(style, style_config_path, kwargs)
+    for key in ("main_start", "main_end", "exclusion_start", "exclusion_end"):
+        cfg["colors"][key] = resolve_color(cfg["colors"][key], None)
     style_toml = tomli_w.dumps(cfg)
 
-    # 2. Bake palette kwargs into per-node colours.
-    baked_data = _bake_palette_into_data(data, kwargs)
+    # 2. Bake palette kwargs and per-node colours in as hex.
+    baked_data = _bake_colours_into_data(data, kwargs, cfg["colors"]["allow_named_colors"])
 
     # 3. Wrap the data in the envelope with metadata.
     envelope = {

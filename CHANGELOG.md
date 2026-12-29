@@ -43,6 +43,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the Zenodo version DOIs, and notes on getting a citation counted.
   `docs/development.rst` describes how to record the version DOI after a
   release.
+- Tests that back the reproducibility claims of the paper and the README:
+  - `tests/test_js_parity.py`: renders the same cohorts and styles with
+    `plot_cfd` and with the Interactive Generator (run headless in
+    Node.js by `tests/js/generator_harness.mjs`) and compares boxes,
+    texts, counts, fonts, colours and layout positions, plus the
+    `export()` → generator round trip.  The differences that remain are
+    documented as strict expected failures.
+  - `tests/test_svg_regression.py`: each built-in style renders the
+    example cohort like a normalised SVG baseline in `tests/baselines/`;
+    passes with Matplotlib 3.5 to 3.11.
+  - `tests/test_styles_sync.py`: the two copies of the built-in styles
+    (package and generator) are identical.
+  - `tests/test_cfd.py`: per-node `color` / `exclusion_color` change the
+    rendered facecolour, `[exclusion] mode` can be set from a custom TOML
+    file, and `verbose=True` prints each saved file.
+- pytest options `--require-node` (fail instead of skip the parity tests
+  without Node.js) and `--update-baselines` (rewrite the SVG baselines).
+- `pytest-cov` in the `dev` extras; CI reports line and branch coverage
+  (no minimum yet) in the log and on the run's summary page.
+- CI job `test-oldest`: the tests on Python 3.10 with the oldest
+  supported Matplotlib, 3.5.
 
 ### Changed
 
@@ -53,6 +74,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Interactive Generator: the PDF export compresses the embedded image
   losslessly, so the PDF of the default example shrinks from about 14 MB
   to about 120 KB with identical pixels.
+- CI runs the tests with `--require-node --cov`.
+- Interactive Generator: the title is 16 pt instead of 18 pt by default,
+  because it now follows `[figure] title_fontsize` (see "Fixed").
+
+### Removed
+
+- The junction dot where the arrow to an exclusion box branches off, in
+  `plot_cfd` (where it was too small to see) and in the Interactive
+  Generator (where it was 4 px in radius), and its style key `[lines]
+  junction_radius`.  Custom TOML files that still set the key keep
+  working; the key has no effect.
 
 ### Fixed
 
@@ -75,6 +107,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   two boxes was sized by the text height, which made the diagrams more
   compact than Python's. It is now sized for the exclusion box height,
   as in `plot_cfd`, so both runtimes have the same vertical spacing.
+- Interactive Generator: `[figure] title_fontsize` and
+  `title_fontweight` and `[box_geometry] pad_factor` were ignored; they
+  now have the same effect as in `plot_cfd`.  Arrows end at the box
+  outline.
+- Interactive Generator: gradient colours are rounded like in Python
+  (they could differ by one unit in one channel), and the Matplotlib
+  colour names `tab:blue`, `C0`, `r` etc. work; they turned white.
+  `xkcd:` names and grey levels such as `"0.5"` still turn white when
+  typed there, but `export()` handles them (next entry).
+- `export()` and `plot_and_export()` write every colour as `#rrggbb`, so
+  any Matplotlib colour (name, grey level, RGB tuple) reaches the
+  generator as the colour Python drew.  An invalid colour now raises
+  `ValueError`, as in `plot_cfd`, and `None` falls back to the palette.
 - README and a test docstring described the count check as
   "non-decreasing N"; it rejects a step whose N exceeds the previous one.
 - Paper: the `consort` reference named the wrong author and title; it

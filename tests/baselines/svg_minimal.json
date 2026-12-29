@@ -1,0 +1,32 @@
+{
+  "_comment": "Normalised SVG of the example cohort (tests/test_svg_regression.py). Regenerate: pytest tests/test_svg_regression.py --update-baselines",
+  "_matplotlib": "3.11.2",
+  "size": [864.0, 1095.84],
+  "paths": [
+    {"d": [["M", 0.0, 1095.84], ["L", 864.0, 1095.84], ["L", 864.0, 0.0], ["L", 0.0, 0.0], ["Z"]], "fill": "#ffffff", "stroke": "none", "stroke-width": "1", "opacity": ["1", "1"]},
+    {"d": [["M", 356.0, 312.018], ["Q", 356.0, 362.963, 356.0, 412.789]], "fill": "none", "stroke": "#000000", "stroke-width": "1", "opacity": ["1", "1"]},
+    {"d": [["M", 358.0, 408.789], ["L", 356.0, 412.789], ["L", 354.0, 408.789]], "fill": "none", "stroke": "#000000", "stroke-width": "1", "opacity": ["1", "1"]},
+    {"d": [["M", 356.0, 533.778], ["Q", 356.0, 584.723, 356.0, 634.549]], "fill": "none", "stroke": "#000000", "stroke-width": "1", "opacity": ["1", "1"]},
+    {"d": [["M", 358.0, 630.549], ["L", 356.0, 634.549], ["L", 354.0, 630.549]], "fill": "none", "stroke": "#000000", "stroke-width": "1", "opacity": ["1", "1"]},
+    {"d": [["M", 356.0, 755.538], ["Q", 356.0, 797.891, 356.0, 839.126]], "fill": "none", "stroke": "#000000", "stroke-width": "1", "opacity": ["1", "1"]},
+    {"d": [["M", 358.0, 835.126], ["L", 356.0, 839.126], ["L", 354.0, 835.126]], "fill": "none", "stroke": "#000000", "stroke-width": "1", "opacity": ["1", "1"]},
+    {"d": [["M", 184.88, 174.19], ["L", 527.12, 174.19], ["Q", 533.32, 174.19, 533.32, 176.962], ["L", 533.32, 308.909], ["Q", 533.32, 311.681, 527.12, 311.681], ["L", 184.88, 311.681], ["Q", 178.68, 311.681, 178.68, 308.909], ["L", 178.68, 176.962], ["Q", 178.68, 174.19, 184.88, 174.19], ["Z"]], "fill": "#ffffff", "stroke": "#000000", "stroke-width": "1", "opacity": ["1", "1"]},
+    {"d": [["M", 184.88, 414.245], ["L", 527.12, 414.245], ["Q", 533.32, 414.245, 533.32, 417.017], ["L", 533.32, 530.669], ["Q", 533.32, 533.441, 527.12, 533.441], ["L", 184.88, 533.441], ["Q", 178.68, 533.441, 178.68, 530.669], ["L", 178.68, 417.017], ["Q", 178.68, 414.245, 184.88, 414.245], ["Z"]], "fill": "#ffffff", "stroke": "#000000", "stroke-width": "1", "opacity": ["1", "1"]},
+    {"d": [["M", 184.88, 636.005], ["L", 527.12, 636.005], ["Q", 533.32, 636.005, 533.32, 638.777], ["L", 533.32, 752.429], ["Q", 533.32, 755.201, 527.12, 755.201], ["L", 184.88, 755.201], ["Q", 178.68, 755.201, 178.68, 752.429], ["L", 178.68, 638.777], ["Q", 178.68, 636.005, 184.88, 636.005], ["Z"]], "fill": "#ffffff", "stroke": "#000000", "stroke-width": "1", "opacity": ["1", "1"]},
+    {"d": [["M", 184.88, 840.578], ["L", 527.12, 840.578], ["Q", 533.32, 840.578, 533.32, 843.35], ["L", 533.32, 929.837], ["Q", 533.32, 932.609, 527.12, 932.609], ["L", 184.88, 932.609], ["Q", 178.68, 932.609, 178.68, 929.837], ["L", 178.68, 843.35], ["Q", 178.68, 840.578, 184.88, 840.578], ["Z"]], "fill": "#ffffff", "stroke": "#000000", "stroke-width": "1", "opacity": ["1", "1"]}
+  ],
+  "texts": [
+    {"lines": [{"text": "Registered Patients", "x": 356.0, "y": 198.277, "anchor": "middle"}], "size": 12.0, "weight": "normal", "style": "normal"},
+    {"lines": [{"text": "(n = 350)", "x": 332.018, "y": 229.912, "anchor": "start"}, {"text": "", "x": 356.0, "y": 241.914, "anchor": "start"}, {"text": "Total patients registered in", "x": 289.177, "y": 253.917, "anchor": "start"}, {"text": "database", "x": 332.818, "y": 265.92, "anchor": "start"}], "size": 10.0, "weight": "normal", "style": "normal"},
+    {"lines": [{"text": "Screening", "x": 356.0, "y": 438.332, "anchor": "middle"}], "size": 12.0, "weight": "normal", "style": "normal"},
+    {"lines": [{"text": "(n = 150)", "x": 332.018, "y": 469.967, "anchor": "start"}, {"text": "", "x": 356.0, "y": 481.969, "anchor": "start"}, {"text": "Underwent initial screening", "x": 287.291, "y": 493.972, "anchor": "start"}], "size": 10.0, "weight": "normal", "style": "normal"},
+    {"lines": [{"text": "Did not meet inclusion", "x": 380.8, "y": 354.499, "anchor": "start"}, {"text": "criteria", "x": 380.8, "y": 365.301, "anchor": "start"}, {"text": "(n = 200)", "x": 380.8, "y": 376.103, "anchor": "start"}], "size": 9.0, "weight": "normal", "style": "italic"},
+    {"lines": [{"text": "Eligible", "x": 356.0, "y": 660.092, "anchor": "middle"}], "size": 12.0, "weight": "normal", "style": "normal"},
+    {"lines": [{"text": "(n = 120)", "x": 332.018, "y": 691.727, "anchor": "start"}, {"text": "", "x": 356.0, "y": 703.729, "anchor": "start"}, {"text": "Medically cleared for procedure", "x": 277.009, "y": 715.732, "anchor": "start"}], "size": 10.0, "weight": "normal", "style": "normal"},
+    {"lines": [{"text": "Declined to participate / Lost", "x": 380.8, "y": 576.259, "anchor": "start"}, {"text": "to follow-up", "x": 380.8, "y": 587.061, "anchor": "start"}, {"text": "(n = 30)", "x": 380.8, "y": 597.863, "anchor": "start"}], "size": 9.0, "weight": "normal", "style": "italic"},
+    {"lines": [{"text": "Final Analysis", "x": 356.0, "y": 864.665, "anchor": "middle"}], "size": 12.0, "weight": "normal", "style": "normal"},
+    {"lines": [{"text": "(n = 115)", "x": 356.0, "y": 895.3, "anchor": "middle"}], "size": 10.0, "weight": "normal", "style": "normal"},
+    {"lines": [{"text": "Data incomplete", "x": 380.8, "y": 794.827, "anchor": "start"}, {"text": "(n = 5)", "x": 380.8, "y": 805.629, "anchor": "start"}], "size": 9.0, "weight": "normal", "style": "italic"},
+    {"lines": [{"text": "Cohort Flow Diagram", "x": 356.0, "y": 111.501, "anchor": "middle"}], "size": 16.0, "weight": "bold", "style": "normal"}
+  ]
+}

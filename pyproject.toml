@@ -57,6 +57,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0",
+    "pytest-cov>=6.0",
     "nbmake>=1.5",
     "ipykernel>=6.0",
     # No Ruff here: it runs via pre-commit, pinned once by `rev:` in
@@ -108,3 +109,13 @@ ignore = ["D100", "D104", "D203", "D213"]
 # should never depend on the notebook stack.  CI passes the flag
 # explicitly (`pytest -v --nbmake`).
 testpaths = ["tests", "examples"]
+
+[tool.coverage.run]
+# `pytest --cov` measures the installed package (editable or not).  The
+# example notebook runs in a separate Jupyter kernel and is not counted.
+source_pkgs = ["pycohortflow"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+# No fail_under yet: coverage is reported, not enforced.
