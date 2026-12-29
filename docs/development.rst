@@ -53,7 +53,7 @@ Project Layout
    │   ├── __init__.py            # public API, plot_and_export, __version__
    │   ├── cfd.py                 # plot_cfd (main plotting function)
    │   ├── cfd_util.py            # colour, text & config helpers
-   │   ├── export.py              # export → .cohort.json + .style.toml
+   │   ├── export.py              # export → .bundle.json, .cohort.json, .style.toml
    │   └── styles/                # built-in TOML style files
    │       ├── __init__.py
    │       ├── default_style_white.toml
@@ -65,6 +65,7 @@ Project Layout
    │   ├── test_cfd.py
    │   ├── test_cfd_util.py
    │   ├── test_export.py
+   │   ├── test_bundle.py         # .bundle.json → "Load Bundle"
    │   ├── test_js_parity.py      # plot_cfd vs Interactive Generator
    │   ├── test_svg_regression.py # built-in styles vs SVG baselines
    │   ├── test_styles_sync.py    # both copies of the styles identical
@@ -595,6 +596,21 @@ Generator can be reproduced in the other (see
   body-text offset, the rendered proportions (non-uniform scale of the
   Matplotlib figure), and ``xkcd:`` names and grey levels typed into the
   generator.
+
+``test_bundle.py`` — Load Bundle
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Covers the ``.bundle.json`` file from ``export()`` to the generator's
+*Load Bundle* button.  Except for the writer, the tests need Node.js.
+
+- **TestWriter** — The bundle holds exactly the contents of the
+  ``.cohort.json`` + ``.style.toml`` pair plus the name of the built-in
+  style.
+- **TestReader** — ``readBundle`` in ``docs/_static/js/bundle.js`` gives
+  the same input values as pasting the pair, passes ``data`` on unread,
+  and explains why it rejects a file.
+- **TestRoundTrip** — A figure loaded from its bundle matches the figure
+  drawn by ``plot_cfd``.
 
 ``test_svg_regression.py`` — Rendering Regression
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

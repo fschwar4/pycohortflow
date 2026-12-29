@@ -60,16 +60,17 @@ def plot_and_export(
     that emits a figure plus the data + resolved style needed to
     reproduce it in the Interactive Generator.
     Both *out_dir* and *name* (when provided) are used for the figure
-    output (``save_dir`` / ``img_name``) and for the export pair
+    output (``save_dir`` / ``img_name``) and for the exported files
     (``out_dir`` / ``basename``), so a typical invocation produces::
 
         out_dir/<name>.png            (figure)
+        out_dir/<name>.bundle.json    (export — open with "Load Bundle")
         out_dir/<name>.cohort.json    (export — paste into "Cohort data")
         out_dir/<name>.style.toml     (export — paste into "TOML overrides")
 
     Args:
         data: Ordered list of cohort node dicts.
-        out_dir: Directory to write the figure(s) and export pair.
+        out_dir: Directory to write the figure(s) and exported files.
             ``None`` means do not write to disk; the figure is still
             rendered in memory and the export strings are returned.
         name: Stem used for both the saved figure and the export files.
@@ -105,8 +106,8 @@ def plot_and_export(
         ...     figure_title="My Study",
         ...     save_format=["png", "pdf"],
         ... )
-        >>> exp["json_path"].name  # doctest: +SKIP
-        'study.cohort.json'
+        >>> exp["bundle_path"].name  # doctest: +SKIP
+        'study.bundle.json'
 
     """
     # 1. Reject kwargs that would conflict with the wrapper's own

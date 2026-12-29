@@ -367,8 +367,8 @@ directly:
    node["exclusion_reasons"] = [{"label": k, "n": n} for k, n in counts.items()]
 
 :func:`~pycohortflow.export` and :func:`~pycohortflow.plot_and_export` copy
-``exclusion_reasons`` into the ``.cohort.json`` file unchanged; the
-Interactive Generator reads it and applies the same checks.
+``exclusion_reasons`` into the ``.bundle.json`` and ``.cohort.json`` files
+unchanged; the Interactive Generator reads it and applies the same checks.
 
 Next Steps
 ----------

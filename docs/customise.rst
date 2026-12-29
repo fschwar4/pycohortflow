@@ -227,6 +227,8 @@ style defaults**.
    "TOML overrides" field to preview style changes without writing any
    Python code.
 
+.. _exporting-for-the-generator:
+
 Exporting for the Interactive Generator
 ----------------------------------------
 
@@ -235,8 +237,9 @@ example as the output of an analysis step), you may want a non-Python
 collaborator to view, tweak, or re-render the same diagram in the
 :doc:`Interactive Generator <generator>` without installing Python.
 Use :func:`pycohortflow.export` (or the convenience wrapper
-:func:`pycohortflow.plot_and_export`) to produce a paste-ready
-``.cohort.json`` + ``.style.toml`` pair from your call.
+:func:`pycohortflow.plot_and_export`) to write your call into a single
+``.bundle.json`` file that the generator opens. The same content is also
+written as a paste-ready ``.cohort.json`` + ``.style.toml`` pair.
 
 .. code-block:: python
 
@@ -254,25 +257,77 @@ Use :func:`pycohortflow.export` (or the convenience wrapper
    # Writes:
    #   export/study.png            (figure)
    #   export/study.pdf            (figure)
+   #   export/study.bundle.json    (open with "Load Bundle")
    #   export/study.cohort.json    (paste into "Cohort data (JSON)")
    #   export/study.style.toml     (paste into "TOML overrides")
 
 In the browser:
 
 1. Open the :doc:`Interactive Generator <generator>`.
-2. Paste the contents of ``study.cohort.json`` into the
+2. Click *Load Bundle* and choose ``study.bundle.json``.  All inputs are
+   replaced by the contents of the file, and the diagram is drawn.  The
+   file is read in the browser and is not uploaded.
+3. Download as SVG / PNG / PDF.
+
+The bundle carries the full resolved style as TOML overrides, so the
+diagram stays the same even if a later release changes a built-in style.
+The *Style* dropdown shows the built-in style the figure was based on;
+it takes effect again once the *TOML overrides* are cleared.
+
+A file that is not a bundle is rejected with a message and changes
+nothing.  If the data in a bundle fails a check, for example because a
+count rises from one step to the next, the inputs are filled in and the
+message appears, so the data can be corrected in place.
+
+Bundle format
+^^^^^^^^^^^^^
+
+.. code-block:: json
+
+   {
+     "format": "pycohortflow-bundle",
+     "format_version": 1,
+     "_meta": {
+       "pycohortflow_version": "0.4.0",
+       "exported_at": "2027-01-15T10:30:00+00:00",
+       "figure_title": "My Study",
+       "transparent": false
+     },
+     "data": [
+       {"heading": "Registered", "N": 350},
+       {"heading": "Final", "N": 100}
+     ],
+     "style": {
+       "base": "colorful",
+       "toml": "[figure]\nfigsize_width = 12\n..."
+     }
+   }
+
+``_meta`` and ``data`` are the contents of the ``.cohort.json`` file, and
+``style.toml`` is the text of the ``.style.toml`` file; ``style.base``
+names the built-in style.  ``format_version`` describes this container,
+not the keys inside ``data``.
+
+Pasting the pair
+^^^^^^^^^^^^^^^^
+
+Instead of loading the bundle, the two other files can be pasted by hand:
+
+1. Paste the contents of ``study.cohort.json`` into the
    *Cohort data (JSON)* textarea.  The generator detects the envelope
    format and auto-populates the *Figure title* and *Transparent
    background* inputs from the ``_meta`` block.
-3. Paste the contents of ``study.style.toml`` into the *TOML overrides*
+2. Paste the contents of ``study.style.toml`` into the *TOML overrides*
    textarea.  The full resolved style is written, so the *Style*
    dropdown selection no longer matters.
-4. The preview re-renders automatically; download as SVG / PNG / PDF.
+
+The preview re-renders automatically.  Do not paste a bundle into the
+*Cohort data (JSON)* textarea: its style would be ignored.
 
 JSON envelope
 ^^^^^^^^^^^^^
 
-The exported JSON wraps the data list in an envelope so per-call
+The ``.cohort.json`` file wraps the data list in an envelope so per-call
 options round-trip too:
 
 .. code-block:: json
@@ -297,7 +352,7 @@ Standalone export
 ^^^^^^^^^^^^^^^^^
 
 Use :func:`pycohortflow.export` directly when the figure is already
-rendered or when you only need the JSON / TOML pair:
+rendered or when you only need the exported files:
 
 .. code-block:: python
 
@@ -310,8 +365,10 @@ rendered or when you only need the JSON / TOML pair:
        out_dir="export",
        basename="study",
    )
+   # result["bundle_json"]  → the bundle as a JSON string
    # result["cohort_json"]  → the JSON string
    # result["style_toml"]   → the TOML string
+   # result["bundle_path"]  → Path to the written .bundle.json
    # result["json_path"]    → Path to the written .cohort.json
    # result["toml_path"]    → Path to the written .style.toml
 

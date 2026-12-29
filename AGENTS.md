@@ -11,8 +11,9 @@ browser-based Interactive Generator with its documentation. Distributed on PyPI,
 licensed EUPL-1.2.
 
 - `src/pycohortflow/` – the package: `cfd.py` (`plot_cfd`), `cfd_util.py` (colour, text and config
-  helpers), `export.py` (`export` → `.cohort.json` + `.style.toml`), `__init__.py` (public API,
-  `plot_and_export`, `__version__`), `styles/` (built-in TOML styles `white`, `colorful`, `minimal`).
+  helpers), `export.py` (`export` → `.bundle.json`, `.cohort.json`, `.style.toml`), `__init__.py`
+  (public API, `plot_and_export`, `__version__`), `styles/` (built-in TOML styles `white`, `colorful`,
+  `minimal`).
 - `tests/` – pytest suite; uses the Matplotlib `Agg` backend, runs headless.
 - `examples/example_cfd.ipynb` – example notebook.
 - `docs/` – Sphinx documentation (pydata theme); the Interactive Generator is plain JavaScript in
