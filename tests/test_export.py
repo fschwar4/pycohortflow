@@ -163,6 +163,44 @@ class TestExportPaletteBaking:
         assert sample_data == snapshot
 
 
+class TestExportColours:
+    """Every colour leaves Python as ``#rrggbb``, which any browser knows."""
+
+    def test_per_node_colours_become_hex(self):
+        """Names, grey levels, RGB tuples and alpha channels become hex."""
+        data = [
+            {"heading": "A", "N": 100, "color": "tab:blue"},
+            {"heading": "B", "N": 50, "color": (0.2, 0.4, 0.6), "exclusion_color": "0.5"},
+            {"heading": "C", "N": 20, "color": "#11223380", "exclusion_color": "xkcd:sky blue"},
+        ]
+        nodes = json.loads(export(data)["cohort_json"])["data"]
+        assert [n["color"] for n in nodes] == ["#1f77b4", "#336699", "#112233"]
+        assert [n.get("exclusion_color") for n in nodes] == [None, "#808080", "#75bbfd"]
+
+    def test_none_uses_the_palette(self):
+        """``None`` counts as missing, as in plot_cfd: the palette colour is used."""
+        data = [{"heading": "A", "N": 100, "color": None}, {"heading": "B", "N": 50}]
+        nodes = json.loads(export(data, main_palette=["r", "g"])["cohort_json"])["data"]
+        assert [n["color"] for n in nodes] == ["#ff0000", "#008000"]
+
+    def test_nodes_without_colour_stay_without(self, sample_data):
+        """Nodes without a colour keep the style's gradient."""
+        nodes = json.loads(export(sample_data)["cohort_json"])["data"]
+        assert not any("color" in n or "exclusion_color" in n for n in nodes)
+
+    def test_style_colours_become_hex(self, sample_data, tmp_path):
+        """Colour names in the style's ``[colors]`` section become hex."""
+        toml_file = tmp_path / "names.toml"
+        toml_file.write_text('[colors]\nmain_start = "xkcd:sky blue"\n', encoding="utf-8")
+        result = export(sample_data, style_config_path=toml_file)
+        assert 'main_start = "#75bbfd"' in result["style_toml"]
+
+    def test_invalid_colour_raises(self):
+        """An invalid colour raises ValueError, as in plot_cfd."""
+        with pytest.raises(ValueError, match="Unsupported color"):
+            export([{"heading": "A", "N": 100, "color": "not a colour"}])
+
+
 # ---------------------------------------------------------------------------
 # Disk mode
 # ---------------------------------------------------------------------------

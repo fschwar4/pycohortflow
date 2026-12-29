@@ -21,13 +21,40 @@ function hexToRgb(hex) {
   return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
 }
 
+/** Rounds halves to the even neighbour, like Python's round(). */
+function roundHalfEven(x) {
+  const r = Math.round(x);
+  return x % 1 === 0.5 && r % 2 !== 0 ? r - 1 : r;
+}
+
 function rgbToHex([r, g, b]) {
-  return "#" + [r, g, b].map(x => Math.round(x).toString(16).padStart(2, "0")).join("");
+  return "#" + [r, g, b].map(x => roundHalfEven(x).toString(16).padStart(2, "0")).join("");
+}
+
+// Matplotlib colour names that are not CSS colours: the one-letter names
+// and the "tab:" palette, which is also Matplotlib's default colour cycle
+// ("C0", "C1", ...). "xkcd:" names are not included; export() in Python
+// writes every colour as hex.
+const MATPLOTLIB_BASE = {
+  b: "#0000ff", g: "#008000", r: "#ff0000", c: "#00bfbf",
+  m: "#bf00bf", y: "#bfbf00", k: "#000000", w: "#ffffff",
+};
+const MATPLOTLIB_TAB = {
+  "tab:blue": "#1f77b4", "tab:orange": "#ff7f0e", "tab:green": "#2ca02c",
+  "tab:red": "#d62728", "tab:purple": "#9467bd", "tab:brown": "#8c564b",
+  "tab:pink": "#e377c2", "tab:gray": "#7f7f7f", "tab:olive": "#bcbd22",
+  "tab:cyan": "#17becf",
+};
+
+function matplotlibColor(value) {
+  const cycle = /^C(\d+)$/.exec(value);
+  if (cycle) return Object.values(MATPLOTLIB_TAB)[Number(cycle[1]) % 10];
+  const name = String(value).toLowerCase().replace("tab:grey", "tab:gray");
+  return MATPLOTLIB_BASE[value] || MATPLOTLIB_TAB[name] || value;
 }
 
 export function resolveColor(value, fallback) {
-  if (!value) return colorToHex(fallback);
-  return colorToHex(value);
+  return colorToHex(matplotlibColor(value || fallback));
 }
 
 export function gradientPalette(start, end, n) {
@@ -263,8 +290,13 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
     yCenters.push(yCenters[i-1] + nodes[i-1].mainH/2 + gaps[i-1] + nodes[i].mainH/2);
   }
 
-  // Convert title_pad (Matplotlib points) to abstract layout units (≈ inches)
-  const titleH = figureTitle ? (cfg.figure.title_pad ?? 20) / 72 : 0;
+  // Title band above the diagram: title_pad (Matplotlib points) in layout
+  // units (≈ inches), plus the extra height of a title larger than 16 pt,
+  // so that a large title is neither cut off nor drawn over the first box.
+  const titlePx = (cfg.figure.title_fontsize ?? 16) * 1.33;
+  const titleH = figureTitle
+    ? (cfg.figure.title_pad ?? 20) / 72 + Math.max(0, titlePx - 16 * 1.33) / S
+    : 0;
   const totalH = yCenters[nodes.length-1] + nodes[nodes.length-1].mainH/2 + layout.bottom_margin + titleH;
 
   // Calculate Widths
@@ -292,22 +324,32 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
     // data coords) instead of the canvas midpoint, which sits to the
     // right because of the italic side text region.
     const titleX = exclusionMode === "text" ? tx(centerX) : wPx / 2;
-    const t = svgEl("text", { x: titleX, y: 30, "text-anchor": "middle", "font-weight": "bold", "font-size": 24, "font-family": "sans-serif" });
+    const t = svgEl("text", {
+      x: titleX, y: titlePx + 6, "text-anchor": "middle",
+      "font-weight": cfg.figure.title_fontweight ?? "bold", "font-size": titlePx,
+      "font-family": "sans-serif"
+    });
     t.textContent = figureTitle;
     svg.appendChild(t);
   }
+
+  // Box outlines lie pad_factor outside the layout rectangle on every
+  // side (Matplotlib's FancyBboxPatch pad); arrows end at the outline.
+  const pad = geom.pad_factor;
+  const boxRect = (left, top, w, h, fill) => svgEl("rect", {
+    x: tx(left - pad), y: ty(top - pad),
+    width: (w + 2 * pad) * S, height: (h + 2 * pad) * S,
+    rx: geom.corner_radius * S, ry: geom.corner_radius * S,
+    fill, stroke: "#000", "stroke-width": lines.box_linewidth
+  });
 
   nodes.forEach((n, i) => {
     const yc = yCenters[i];
 
     // Main Box
     const boxG = svgEl("g");
-    boxG.appendChild(svgEl("rect", {
-      x: tx(centerX - layout.main_box_width/2), y: ty(yc - n.mainH/2),
-      width: layout.main_box_width * S, height: n.mainH * S,
-      rx: geom.corner_radius * S, ry: geom.corner_radius * S,
-      fill: n.color, stroke: "#000", "stroke-width": lines.box_linewidth
-    }));
+    boxG.appendChild(boxRect(centerX - layout.main_box_width/2, yc - n.mainH/2,
+      layout.main_box_width, n.mainH, n.color));
     svg.appendChild(boxG);
 
     // Text Helper
@@ -335,7 +377,7 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
     if (i > 0) {
       const prevY = yCenters[i-1] + nodes[i-1].mainH/2;
       const currY = yc - n.mainH/2;
-      drawArrow(svg, tx(centerX), ty(prevY), tx(centerX), ty(currY), lines.connector_linewidth, lines.arrow_mutation_scale/2);
+      drawArrow(svg, tx(centerX), ty(prevY + pad), tx(centerX), ty(currY - pad), lines.connector_linewidth, lines.arrow_mutation_scale/2);
 
       if (n.exclN > 0) {
         const midY = (prevY + currY) / 2;
@@ -363,7 +405,7 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
         };
 
         if (exclusionMode === "text") {
-          // Plain italic side text, no box / no junction / no horizontal arrow.
+          // Plain italic side text, no box / no horizontal arrow.
           // Anchored just to the right of the vertical arrow (ha=left, which
           // runs along centerX).
           leftAlignedText(tx(centerX + geom.clearance));
@@ -371,16 +413,11 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
           const eLeft = exclX - layout.exclusion_box_width/2;
 
           // Excl Box
-          svg.appendChild(svgEl("rect", {
-            x: tx(eLeft), y: ty(midY - n.exclH/2),
-            width: layout.exclusion_box_width * S, height: n.exclH * S,
-            rx: geom.corner_radius * S, ry: geom.corner_radius * S,
-            fill: n.exclColor, stroke: "#000", "stroke-width": lines.box_linewidth
-          }));
+          svg.appendChild(boxRect(eLeft, midY - n.exclH/2,
+            layout.exclusion_box_width, n.exclH, n.exclColor));
 
-          // Junction & Arrow
-          svg.appendChild(svgEl("circle", { cx: tx(centerX), cy: ty(midY), r: 4, fill: "#000" }));
-          drawArrow(svg, tx(centerX), ty(midY), tx(eLeft), ty(midY), lines.connector_linewidth, lines.arrow_mutation_scale/2);
+          // Arrow
+          drawArrow(svg, tx(centerX), ty(midY), tx(eLeft - pad), ty(midY), lines.connector_linewidth, lines.arrow_mutation_scale/2);
 
           // Excl Text. A reason list reads as a list only when its lines
           // share a left edge: centre the block in the box but left-align

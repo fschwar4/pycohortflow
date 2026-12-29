@@ -24,7 +24,11 @@ licensed EUPL-1.2.
 
 - Install with all extras: `pip install -e ".[dev,docs]"`
 - Install pre-commit (once, standalone, not in the extras): `uv tool install pre-commit && pre-commit install`
-- Tests as in CI (unit tests and the example notebook): `pytest -v --nbmake`; unit tests only: `pytest -v`
+- Tests (unit tests and the example notebook): `pytest -v --nbmake`; unit tests only: `pytest -v`.
+  As in CI, with coverage: `pytest -v --nbmake --require-node --cov --cov-report=term-missing`.
+  The Python/JavaScript parity tests need Node.js 18+ (`node` on PATH) and are skipped without it.
+- SVG regression baselines, after an intended rendering change only:
+  `pytest tests/test_svg_regression.py --update-baselines`, then review `git diff tests/baselines/`
 - Lint and the other hooks (as in CI): `pre-commit run --all-files`
 - Ruff fixes and formatting: `pre-commit run --hook-stage manual ruff-fix --all-files` ("Failed" means
   files were changed – review the diff)
@@ -43,7 +47,11 @@ licensed EUPL-1.2.
   opens monthly pull requests for the hook revisions and the GitHub Actions.
 - Docs, docstrings and comments use British spelling (colour, customise).
 - The built-in styles exist twice: `src/pycohortflow/styles/*.toml` (package) and
-  `docs/_static/styles/*.toml` (Interactive Generator). Both are identical – change them together.
+  `docs/_static/styles/*.toml` (Interactive Generator). Both are identical – change them together
+  (`tests/test_styles_sync.py` checks this).
+- Known differences between `plot_cfd` and the Interactive Generator are `xfail(strict=True)` tests in
+  `tests/test_js_parity.py`. Fixing one makes its test pass and the strict marker fail: remove the marker.
+  Do not loosen a parity tolerance to make a difference pass.
 - The roadmap is maintained in `docs/roadmap.rst`; `README.md` is generated from it by
   `scripts/sync_roadmap.py` (pre-commit hook). Never edit the roadmap in `README.md` by hand.
 - Notebooks are committed without outputs (`nbstripout` hook).

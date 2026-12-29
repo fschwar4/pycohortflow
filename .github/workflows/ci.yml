@@ -42,7 +42,51 @@ jobs:
           python -m pip install --upgrade pip
           pip install .[dev]
 
+      # The parity tests (tests/test_js_parity.py) run the Interactive
+      # Generator in the Node.js that ships with the runner image.
+      - name: Show Node.js and Matplotlib versions
+        run: |
+          node --version
+          python -c "import matplotlib; print('Matplotlib', matplotlib.__version__)"
+
       # Unit tests plus the example notebook (examples/example_cfd.ipynb,
       # all built-in styles), executed end to end by nbmake.
+      # --require-node: fail instead of skipping the parity tests without
+      # Node.js.  Coverage is reported, not enforced (no threshold).
+      - name: Run tests with coverage
+        run: pytest -v --nbmake --require-node --cov --cov-report=term-missing
+
+      # Adds the coverage table to the run's summary page.
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f .coverage ]; then
+            echo "### Coverage, Python ${{ matrix.python-version }}" >> "$GITHUB_STEP_SUMMARY"
+            coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # Oldest supported Matplotlib (pyproject.toml: matplotlib>=3.5), so the
+  # SVG regression baselines and all other tests are checked against it.
+  # Matplotlib 3.5 wheels are built against NumPy 1.x; matplotlib-inline
+  # 0.2 (used by the example notebook) needs Matplotlib >= 3.7.
+  test-oldest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+
+      - name: Install package with the oldest supported Matplotlib
+        run: |
+          python -m pip install --upgrade pip
+          pip install .[dev] "matplotlib==3.5.*" "numpy<2" "matplotlib-inline<0.2"
+
+      - name: Show Node.js and Matplotlib versions
+        run: |
+          node --version
+          python -c "import matplotlib; print('Matplotlib', matplotlib.__version__)"
+
       - name: Run tests
-        run: pytest -v --nbmake
+        run: pytest -v --nbmake --require-node

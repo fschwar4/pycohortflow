@@ -35,9 +35,13 @@ Local Development Setup
       pip install -e ".[dev,docs]"
 
    This installs the package itself (so ``import pycohortflow`` works),
-   plus pytest, build, twine, Sphinx and the documentation theme.  Ruff
-   is not part of the extras: it runs through pre-commit (see
-   `Pre-commit Hooks`_).
+   plus pytest, pytest-cov, build, twine, Sphinx and the documentation
+   theme.  Ruff is not part of the extras: it runs through pre-commit
+   (see `Pre-commit Hooks`_).
+
+4. **Install Node.js 18 or newer** (optional, for the Python/JavaScript
+   parity tests): ``node`` must be on ``PATH``.  No npm packages are
+   needed.  Without Node.js these tests are skipped.
 
 Project Layout
 --------------
@@ -56,10 +60,18 @@ Project Layout
    │       ├── default_style_colorful.toml
    │       └── default_style_minimal.toml
    ├── tests/                     # pytest test suite
+   │   ├── conftest.py            # --require-node, --update-baselines
+   │   ├── cohorts.py             # example cohort shared by tests
    │   ├── test_cfd.py
    │   ├── test_cfd_util.py
    │   ├── test_export.py
-   │   └── test_roadmap_sync.py   # README roadmap matches docs/roadmap.rst
+   │   ├── test_js_parity.py      # plot_cfd vs Interactive Generator
+   │   ├── test_svg_regression.py # built-in styles vs SVG baselines
+   │   ├── test_styles_sync.py    # both copies of the styles identical
+   │   ├── test_roadmap_sync.py   # README roadmap matches docs/roadmap.rst
+   │   ├── baselines/             # normalised SVG baselines (JSON)
+   │   └── js/
+   │       └── generator_harness.mjs  # runs the generator in Node.js
    ├── examples/
    │   └── example_cfd.ipynb      # example notebook (run in CI by nbmake)
    ├── docs/                      # Sphinx documentation
@@ -88,7 +100,7 @@ Project Layout
 Running the Tests
 -----------------
 
-Run the unit tests and the example notebook, exactly as CI does:
+Run the unit tests and the example notebook:
 
 .. code-block:: bash
 
@@ -97,6 +109,20 @@ Run the unit tests and the example notebook, exactly as CI does:
 ``--nbmake`` executes ``examples/example_cfd.ipynb`` end to end with all
 built-in styles.  Without the flag, ``pytest -v`` runs the unit tests
 only.
+
+CI runs the same tests with two more options, which also work locally:
+
+.. code-block:: bash
+
+   pytest -v --nbmake --require-node --cov --cov-report=term-missing
+
+- ``--require-node`` makes the parity tests fail instead of skip when
+  ``node`` is not on ``PATH``.
+- ``--cov`` measures line and branch coverage of the ``pycohortflow``
+  package (pytest-cov; settings in ``[tool.coverage.*]`` of
+  ``pyproject.toml``).  The coverage is reported, not enforced: there is
+  no minimum yet.  The example notebook runs in its own Jupyter kernel
+  and does not count towards it.
 
 All tests use the ``Agg`` Matplotlib backend so they work without a
 display (headless CI environments).
@@ -112,6 +138,41 @@ You can run a specific test file or class:
 
    pytest tests/test_cfd.py -v
    pytest tests/test_cfd_util.py::TestColourHelpers -v
+
+Python/JavaScript parity tests
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``tests/test_js_parity.py`` renders the same cohorts and styles with
+``plot_cfd`` and with the Interactive Generator and compares their
+structure: boxes, texts, counts, fonts, colours, and positions and sizes
+in layout units.  The generator's own modules (``docs/_static/js/``) run
+in Node.js through ``tests/js/generator_harness.mjs``, which stands in
+for the three browser APIs they use (SVG elements, a canvas for colour
+parsing, ``fetch`` for the style files).
+
+Differences between the two runtimes that exist today are marked
+``xfail(strict=True)``, and each reason names the difference.  When a
+difference is fixed, its test passes, the strict marker turns that into
+a failure, and the marker must be removed.
+
+SVG regression baselines
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+``tests/test_svg_regression.py`` renders the example cohort with each
+built-in style to SVG (text kept as text, Matplotlib's default
+rcParams), reduces the SVG to a normalised list of paths and texts, and
+compares it with ``tests/baselines/svg_<style>.json``.  Box and arrow
+geometry must match to 0.01 pt; text positions have a tolerance that
+absorbs the line-spacing change of Matplotlib 3.11.  The test passes with
+Matplotlib 3.5 to 3.11.
+
+After an intended change to the rendering, regenerate the baselines and
+review the diff before committing them:
+
+.. code-block:: bash
+
+   pytest tests/test_svg_regression.py --update-baselines
+   git diff tests/baselines/
 
 Linting and Formatting
 ----------------------
@@ -178,8 +239,14 @@ Two GitHub Actions workflows run automatically:
 
 - **Lint job** — runs all pre-commit hooks (``pre-commit run --all-files``)
   on Python 3.12.
-- **Test job** — runs ``pytest -v --nbmake`` (unit tests and the example
-  notebook) across a matrix of Python 3.10, 3.11, 3.12, 3.13 and 3.14.
+- **Test job** — runs ``pytest -v --nbmake --require-node --cov``
+  (unit tests, parity tests and the example notebook, with coverage)
+  across a matrix of Python 3.10, 3.11, 3.12, 3.13 and 3.14, with the
+  newest Matplotlib for each.  The parity tests use the Node.js that
+  ships with the runner image.  The coverage table appears in the log
+  and on the run's summary page.
+- **Test-oldest job** — runs the same tests (without coverage) on
+  Python 3.10 with the oldest supported Matplotlib, 3.5.
 
 **Deploy Documentation** (``docs.yml``) — triggered on push to ``main``
 (or manually via ``workflow_dispatch``):
@@ -456,6 +523,88 @@ plotting function produces valid output.
 - ``test_increasing_n_raises`` — Cohort counts must be non-increasing
   across steps.  A later step with *more* participants than the previous
   one is a data error and should be caught early.
+
+**TestVerbose** — The ``verbose`` flag.
+
+- ``test_verbose_prints_each_saved_file`` — ``verbose=True`` prints one
+  ``Saved: <path>`` line per written format.
+- ``test_silent_by_default`` — Nothing is printed without ``verbose``.
+
+**TestNodeColourOverrides** — Per-node colours.
+
+- ``test_overrides_change_facecolor`` — Per-node ``color`` and
+  ``exclusion_color`` (hex, CSS and Matplotlib names) change the
+  rendered facecolour of exactly those boxes.
+- ``test_named_colour_rejected_when_disallowed`` — With
+  ``allow_named_colors = false`` a per-node colour name raises
+  ``ValueError``.
+
+**TestNoJunctionDots** — No dot where the exclusion arrow branches off.
+
+- ``test_old_style_key_is_ignored`` — A custom TOML file that still sets
+  the removed ``[lines] junction_radius`` loads and draws no dot.
+
+**TestExclusionModeOverride** — ``[exclusion] mode`` from a custom TOML
+file.
+
+- ``test_text_mode_on_white_style`` — ``mode = "text"`` replaces the
+  exclusion boxes of the ``white`` style by left-aligned italic text.
+- ``test_box_mode_on_minimal_style`` — ``mode = "box"`` brings the
+  exclusion boxes back in the ``minimal`` style.
+
+``test_js_parity.py`` — Python/JavaScript Parity
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Backs the claim that a diagram designed in Python or in the Interactive
+Generator can be reproduced in the other (see
+`Python/JavaScript parity tests`_).
+
+- **TestStyleLayer** — The generator's TOML parser reads the built-in
+  styles and the TOML written by ``export()`` like ``tomllib``;
+  ``loadStyleConfig`` and ``load_style_config`` resolve the same values,
+  with and without overrides.
+- **TestStructure** — For every built-in style and five cohorts (the
+  example cohort, a single step, a step without exclusions, long
+  wrapped texts, per-node overrides): the same number of boxes, the same
+  text blocks line by line, the same counts, fonts and fill colours.
+- **TestLayout** — Boxes, arrows, the drawing area and the anchors of
+  headings and exclusion texts sit at the same positions in layout
+  units.
+- **TestExportRoundTrip** — ``export()`` output rendered by the
+  generator matches ``plot_cfd``, including baked palettes.
+- Single settings — the title font, ``pad_factor``, gradients, colour
+  names, hyphens in wrapped texts and an empty
+  ``exclusion_description`` have the same effect in both runtimes.
+- Strict expected failures document the differences that remain: the
+  body-text offset, the rendered proportions (non-uniform scale of the
+  Matplotlib figure), and ``xkcd:`` names and grey levels typed into the
+  generator.
+
+``test_svg_regression.py`` — Rendering Regression
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Backs the claim that the same input renders the same diagram across
+machines and over time (see `SVG regression baselines`_).
+
+- ``test_style_renders_like_baseline`` — Each built-in style renders the
+  example cohort like ``tests/baselines/svg_<style>.json``.
+- ``test_rendering_is_deterministic`` — Two renderings in one process
+  give the identical SVG text.
+- The remaining tests check the normalisation and the comparison
+  themselves (closing vertex, ``font:`` shorthand of older Matplotlib,
+  baseline format, a moved box is reported).
+
+``test_styles_sync.py`` — Style Copies
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- ``test_style_copies_identical`` — ``src/pycohortflow/styles/*.toml``
+  and ``docs/_static/styles/*.toml`` are byte-identical.
+- ``test_same_style_files_in_both_places`` /
+  ``test_every_builtin_style_has_a_file`` /
+  ``test_generator_maps_the_same_style_names`` — Both folders hold the
+  same files, and the style names map to the same files in Python
+  (``_BUILTIN_STYLES``) and in the generator (``BUILTIN_STYLES`` in
+  ``config.js``).
 
 ``test_cfd_util.py`` — Utility Tests
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
