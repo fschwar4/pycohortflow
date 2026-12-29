@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+New: exclusion reasons with their own counts, checked against the
+computed exclusion. Existing calls and style files keep working. Python
+figures can change in small ways: text no longer wraps at hyphens, the
+junction dot is gone, and decimal exclusions are shown without
+floating-point noise. The Interactive Generator now follows `plot_cfd`
+more closely, so its diagrams change as well.
+
 ### Added
 
 - Structured exclusion reasons: an optional per-node `exclusion_reasons`
@@ -20,8 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is allowed; exclusions without a known reason are listed explicitly,
   e.g. as `{"label": "Reason not recorded", "n": 3}`. Decimal counts,
   e.g. of weighted cohorts, may differ by floating-point noise. Nodes
-  without the key render as before, and `exclusion_description` stays available as
-  free text or as the heading of the list. `export()` and
+  without the key render as before, and `exclusion_description` stays
+  available as free text or as the heading of the list. `export()` and
   `plot_and_export()` carry the field into `.cohort.json`.
 - README: a "Scope" note saying that the package draws single-column
   flows, with pointers to R packages for multi-arm CONSORT (`consort`,
@@ -432,7 +441,8 @@ documentation.
 - CI pipeline (lint + test matrix across Python 3.9–3.13).
 - Documentation auto-deploy to GitHub Pages.
 
-[Unreleased]: https://github.com/fschwar4/pycohortflow/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/fschwar4/pycohortflow/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/fschwar4/pycohortflow/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/fschwar4/pycohortflow/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/fschwar4/pycohortflow/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/fschwar4/pycohortflow/compare/v0.1.2...v0.1.3
