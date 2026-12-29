@@ -101,6 +101,11 @@ only.
 All tests use the ``Agg`` Matplotlib backend so they work without a
 display (headless CI environments).
 
+``tests/test_runtime_parity.py`` also runs the Interactive Generator's
+text helpers (``docs/_static/js/cohortflow.js``) in Node.js and compares
+their output with Python's; without ``node`` on the ``PATH`` that test is
+skipped.
+
 You can run a specific test file or class:
 
 .. code-block:: bash

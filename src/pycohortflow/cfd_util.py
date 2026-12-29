@@ -7,7 +7,7 @@ TOML-based style configuration loading used internally by
 
 from __future__ import annotations
 
-import textwrap
+import re
 import warnings
 from importlib import resources
 from importlib.metadata import PackageNotFoundError
@@ -139,19 +139,29 @@ def save_figure(fig, save_dir, img_name, save_format, verbose=False):
 # ---------------------------------------------------------------------------
 
 
+# Word separators for wrap_lines: ASCII whitespace only, as in the JS wrapLines.
+_WRAP_WHITESPACE = re.compile(r"[ \t\n\r\f\v]+")
+
+
 def wrap_lines(text, width):
     """Wrap a string into a list of lines that fit within *width* characters.
 
-    Uses :func:`textwrap.wrap` with ``break_long_words=False`` so that words
-    are never split mid-word.
+    Words are separated by runs of ASCII whitespace (space, tab, newline,
+    carriage return, form feed, vertical tab) and joined with single
+    spaces; each line takes as many words as fit.  Words are never split,
+    not even at hyphens: a word longer than *width* gets a line of its
+    own.  A non-breaking space (U+00A0) keeps two words together.  The
+    Interactive Generator (``wrapLines`` in
+    ``docs/_static/js/cohortflow.js``) uses the same rules, so both
+    runtimes break lines at the same places.
 
     Args:
         text (str): The input string to wrap.
         width (int): Maximum number of characters per line.
 
     Returns:
-        list[str]: Wrapped lines.  Returns an empty list for blank input
-        and a single-element list when the text cannot be broken.
+        list[str]: Wrapped lines.  Returns an empty list for empty or
+        whitespace-only input.
 
     Example:
         >>> wrap_lines("A rather long description text", width=15)
@@ -160,8 +170,21 @@ def wrap_lines(text, width):
     """
     if not text:
         return []
-    wrapped = textwrap.wrap(text, width=width, break_long_words=False)
-    return wrapped or [text]
+    lines = []
+    current = ""
+    for word in _WRAP_WHITESPACE.split(text):
+        if not word:
+            continue
+        if not current:
+            current = word
+        elif len(current) + 1 + len(word) <= width:
+            current = f"{current} {word}"
+        else:
+            lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return lines
 
 
 # Bullet and hanging indent for structured exclusion reasons.  Three spaces

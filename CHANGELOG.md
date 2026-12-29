@@ -53,6 +53,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `exclusion_description: ""` showed "Excluded" in the Interactive
+  Generator; it now shows only the count, as in `plot_cfd`. `None`
+  (`null` in JSON) for `heading`, `description` or
+  `exclusion_description` counts as missing in both runtimes (Python
+  raised `AttributeError`), and the generator strips these texts like
+  Python, so a blank heading becomes "Step <i>".
+- `plot_cfd` accepts NumPy numbers for `N`, e.g. `np.int64` from a
+  pandas count; it raised `TypeError`. NumPy bools are still rejected.
+- `plot_cfd` and the Interactive Generator wrapped some texts at
+  different places; both now use the same rules. Words are split at
+  ASCII whitespace only and never at hyphens (Python used to break
+  "follow-up" after the hyphen); runs of whitespace become one space; a
+  non-breaking space keeps two words together (the generator used to
+  break there); and an emoji counts as one character in both. A word
+  longer than the line still gets a line of its own.
+- Interactive Generator, `minimal` style: since 0.1.3 the gap between
+  two boxes was sized by the text height, which made the diagrams more
+  compact than Python's. It is now sized for the exclusion box height,
+  as in `plot_cfd`, so both runtimes have the same vertical spacing.
 - README and a test docstring described the count check as
   "non-decreasing N"; it rejects a step whose N exceeds the previous one.
 - Paper: the `consort` reference named the wrong author and title; it

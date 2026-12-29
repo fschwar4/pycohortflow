@@ -101,6 +101,31 @@ def _check_exclusion_reasons(i, node, n_prev, n_curr):
     return pairs
 
 
+def _node_labels(i, node):
+    """Return the heading, description and exclusion label of node *i*.
+
+    ``None`` counts as missing.  A missing or blank heading becomes
+    ``"Step <i + 1>"`` and a missing exclusion label ``"Excluded"``; a given
+    exclusion label is used as is, so ``""`` shows only the count.  The
+    Interactive Generator (``nodeLabels`` in
+    ``docs/_static/js/cohortflow.js``) applies the same rules.
+
+    Args:
+        i (int): Index of the node in the data list.
+        node (dict): The cohort node.
+
+    Returns:
+        tuple[str, str, str]: Heading, description (``""`` when absent) and
+        exclusion label, each stripped of surrounding whitespace.
+
+    """
+    heading = (node.get("heading") or "").strip() or f"Step {i + 1}"
+    desc = (node.get("description") or "").strip()
+    excl_desc = node.get("exclusion_description")
+    excl_desc = "Excluded" if excl_desc is None else excl_desc.strip()
+    return heading, desc, excl_desc
+
+
 def plot_cfd(
     data,
     ax=None,
@@ -122,14 +147,16 @@ def plot_cfd(
 
     Args:
         data (list[dict]): Ordered list of cohort nodes.  Every dictionary
-            **must** contain an ``"N"`` key (``int``) with the remaining
-            participant count.  Optional keys:
+            **must** contain an ``"N"`` key (a number; NumPy integers
+            and floats are accepted) with the remaining participant
+            count.  Optional keys:
 
             * ``"heading"`` (``str``) – Title shown inside the box
               (defaults to ``"Step <i>"``).
             * ``"description"`` (``str``) – Body text below the title.
             * ``"exclusion_description"`` (``str``) – Label for the
-              side-exclusion box (defaults to ``"Excluded"``).
+              side-exclusion box (defaults to ``"Excluded"`` when missing
+              or ``None``; ``""`` shows only the count).
             * ``"exclusion_reasons"`` (``list[dict]``) – Structured
               reasons for the exclusion, e.g.
               ``[{"label": "Declined", "n": 12}, ...]``.  Each reason is
@@ -233,7 +260,8 @@ def plot_cfd(
                 f"Node {i} is missing the required 'N' key. "
                 "Every cohort step must include an 'N' field with the participant count."
             )
-        if not isinstance(node["N"], (int, float)) or isinstance(node["N"], bool):
+        # numbers.Real also covers NumPy integers and floats (np.bool_ is not Real).
+        if not isinstance(node["N"], numbers.Real) or isinstance(node["N"], bool):
             raise TypeError(
                 f"Node {i} has N={node['N']!r} (type {type(node['N']).__name__}). "
                 "'N' must be a non-negative number."
@@ -279,9 +307,7 @@ def plot_cfd(
 
         reasons = _check_exclusion_reasons(i, node, n_prev, n_curr)
 
-        heading = node.get("heading", "").strip() or f"Step {i + 1}"
-        desc = node.get("description", "").strip()
-        excl_desc = node.get("exclusion_description", "Excluded").strip()
+        heading, desc, excl_desc = _node_labels(i, node)
 
         # Wrap text
         title_lines = wrap_lines(heading, width=layout["main_title_width"])
