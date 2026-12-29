@@ -9,6 +9,11 @@ A text can contain several flows, for example one of patients and one of hospita
 buttons to show one of them; ``--flow`` sets which one is shown first. To draw a single flow, pass
 ``only(record, "hospitals")`` to the checker and the library instead of the whole record.
 
+If a text names only some of the reasons for an exclusion, the count of the "other reasons" is not
+certain: a person may have had several reasons. They are shown without a count, and a warning above
+the diagram says why. ``--other-reasons remainder`` shows what is left of the total instead; the
+warning stays.
+
 The second file is ``attempts.json`` of the harness (the last attempt counts) or a bare extraction
 record. A figure ``flow.svg`` or ``flow.png`` in the same folder is shown as well. The result is one
 HTML file that works offline, loads nothing and sends nothing. It contains the source text.
@@ -51,6 +56,10 @@ JOINED = re.compile(
     r")(?!\d)(?P<rest>[.,\u00b7]\d+(?!\d))?"
 )
 SINGLE = re.compile(START + r"\d+(?P<rest>[.,\u00b7]\d+(?!\d))?")
+OTHER = re.compile(
+    r"\b(?:others?|unspecified|unknown|not (?:reported|recorded|stated|specified|given))\b", re.I
+)
+OTHER_REASONS = ("open", "remainder")  # the first one is the default
 ODD = re.compile(r"\d\.\d|\d[.,]\s|\n")  # notations worth a second look
 
 PAGE = """<!doctype html>
@@ -375,6 +384,51 @@ def renumber(message, boxes):
     return message, None
 
 
+def other_reasons(boxes, derived, mode=OTHER_REASONS[0]):
+    """Settle the count of "other reasons" that the text does not give; return warnings by box id.
+
+    What is left of the total is their count only if nobody had more than one reason. With the mode
+    ``open`` it is taken out of *derived*, with ``remainder`` it is put in. Reasons with a name of
+    their own are left as they are.
+    """
+    if mode not in OTHER_REASONS:
+        raise ValueError(f"other reasons: {mode!r} is not one of {', '.join(OTHER_REASONS)}")
+    by_id = {b["id"]: b for _, b in boxes}
+    warnings = {}
+
+    def count(b):
+        return b["value"] if b["value"] is not None else derived.get(b["id"], (None,))[0]
+
+    for _, b in boxes:
+        above = by_id.get(b["parent"])
+        if b["kind"] != "reason" or b["value"] is not None or not above:
+            continue
+        beside = [x for _, x in boxes if x["parent"] == above["id"] and x["kind"] == "reason"]
+        known = [count(x) for x in beside if x is not b]
+        total = count(above)
+        if not OTHER.search(b["label"]) or not known:
+            continue
+        if not all(isinstance(n, int) for n in (*known, total)):
+            continue
+        rest, name = total - sum(known), f"“{b['label']}”"
+        derived.pop(b["id"], None)
+        text = f"{above['label']} ({total:,}): the text gives a count for only some of the reasons"
+        text += f" (together {sum(known):,}). "
+        if rest < 0:
+            text += f"That is more than the total, so the reasons overlap. {name} has no count."
+        elif mode == "remainder":
+            derived[b["id"]] = (rest, " - ".join(map(str, [total, *known])))
+            text += f"{name} shows what is left, {rest:,}. That is right only if the reasons do not"
+            text += " overlap, and the text does not say so."
+        else:
+            text += f"It cannot be ruled out that these reasons overlap, so {name} is shown without"
+            text += (
+                f" a count. If each of the {total:,} had exactly one reason, it would be {rest:,}."
+            )
+        warnings[b["id"]] = text
+    return warnings
+
+
 def faults(report, boxes):
     """Return the messages about the format; some name a place in the list instead of an id."""
     out = []
@@ -448,7 +502,7 @@ def marked(text, located, found, clash=()):
     return "".join(out)
 
 
-def status_block(report, notes, look, clashes, problems, broken, dropped, empty):
+def status_block(report, notes, look, clashes, problems, broken, dropped, empty, others=()):
     """Return the messages at the top of the page, the most serious first."""
 
     def section(style, title, text="", items=()):
@@ -479,6 +533,9 @@ def status_block(report, notes, look, clashes, problems, broken, dropped, empty)
         title = "⚠ The model reports a contradiction or an ambiguity in the text"
         text = "The automatic checks cannot judge this. Read the passages before you use the flow."
         out.append(section("alarm amber", title, text, notes))
+    if others:
+        title = "⚠ Not all reasons for an exclusion are known"
+        out.append(section("box warnbox", title, "", others))
     if problems:
         title = f"Counts that could not be confirmed in the text ({len(problems)})"
         out.append(section("box bad", title, "", problems))
@@ -500,11 +557,18 @@ def status_block(report, notes, look, clashes, problems, broken, dropped, empty)
 
 
 def build(
-    text, record, report=None, title="Evidence for the participant flow", figure=None, flow=None
+    text,
+    record,
+    report=None,
+    title="Evidence for the participant flow",
+    figure=None,
+    flow=None,
+    others=OTHER_REASONS[0],
 ):
     """Return the page. *figure* is ``(media type, bytes)``; all input is treated as plain text.
 
-    *flow* names the flow that is shown first. Warnings always cover all flows.
+    *flow* names the flow that is shown first. Warnings always cover all flows. *others* sets how
+    "other reasons" without a count are shown, see :func:`other_reasons`.
     """
     e = html.escape
     known, first = flows(record), choose(record, flow) if flow else 0
@@ -512,7 +576,8 @@ def build(
     boxes = in_order(record["boxes"])
     found = numbers(text)
     located = {n: locate(text, b, found) for n, (_, b) in enumerate(boxes, start=1)}
-    derived = (report or {}).get("derived", {})
+    derived = dict((report or {}).get("derived", {}))
+    unsure = other_reasons(boxes, derived, others)
     clashes, involved = contradictions(report, boxes)
     problems, named = unconfirmed(report, boxes, located, text)
     rows, look, shown = [], [], 0
@@ -522,7 +587,9 @@ def build(
         value = derived.get(b["id"], [None])[0] if b["value"] is None else b["value"]
         count = "?" if value is None else f"{value:,}" if isinstance(value, int) else value
         kind, label = b["kind"], b["label"]
-        if warn and n not in named:
+        if b["id"] in unsure:
+            source = f"{source}; the reasons may overlap"
+        elif warn and n not in named:
             look.append(f"{n}. {label}: {source}")
         if len(known) > 1 and (not rows or b["flow"] != shown):
             number, start, unit = known[b["flow"] - 1]
@@ -568,6 +635,7 @@ def build(
             faults(report, boxes),
             dropped,
             not boxes,
+            list(unsure.values()),
         ),
         "TEXT": marked(text, located, found, involved),
         "UNIT": f"(counted: {e(record['unit'])})" if len(known) < 2 else "",
@@ -594,6 +662,13 @@ def main():
     )
     parser.add_argument("--title", default="Evidence for the participant flow")
     parser.add_argument("--flow", help="flow to show first: its number, unit or label")
+    parser.add_argument(
+        "--other-reasons",
+        choices=OTHER_REASONS,
+        default=OTHER_REASONS[0],
+        help="other reasons without a count in the text: leave them open (default), or show what is"
+        " left of the total, which is right only if nobody had more than one reason",
+    )
     args = parser.parse_args()
 
     data = json.loads(args.result.read_text(encoding="utf-8"))
@@ -615,7 +690,7 @@ def main():
     out = args.out or args.result.parent / "evidence.html"
     text = args.text.read_bytes().decode("utf-8")
     try:
-        page = build(text, data, report, args.title, figure, args.flow)
+        page = build(text, data, report, args.title, figure, args.flow, args.other_reasons)
     except ValueError as error:
         sys.exit(str(error))
     out.write_text(page, encoding="utf-8")

@@ -121,7 +121,7 @@ more keys, explained here. Examples come from the development set.
 | Change of unit (patients to admissions) | If the flow goes on in the new unit, the new step has its own `unit` and the flag `unit_change`; no subtraction across it. If counts are only given in a second unit as well, that goes into `alt` of the box. Removing duplicates (say 90 records, 4 duplicates, 86 patients) is an ordinary subtraction without the flag. |
 | Two flows in one text (d07: patients and hospitals) | Two trees, each with its own unit. They belong in two separate diagrams and are scored separately, each with its own core. If the user asked for one of them only, only that one is scored. |
 | Overlapping reasons | Flag `overlap` on the exclusion. The reasons may exceed the total; that is not an error. |
-| Only some reasons named | Flag `partial` on the exclusion (d05: "two major reasons"). |
+| Only some reasons named | Flag `partial` on the exclusion (d05: "two major reasons"). The other reasons are `absent`: what is left of the total is their number only if nobody had more than one reason. |
 | Count beside the main line | Flag `aside`: totals over both arms, analysis subsets, people who did not receive or stopped the treatment but stay in the arm, a group given without its counterpart, deaths that are the outcome of the study. They are not part of any sum. The flag is set on the top box only. |
 | Paper contradicts itself | Write down what the text says and add a `finding` (d04: the reasons add up to 57,855, the text says 57,940). Never repair. Findings concern counts of the flow, not rounded percentages or characteristics. |
 | "No patient was lost" | An exclusion with 0, optional. "All completed" gives the same 0 as `derivable`. |
@@ -182,11 +182,15 @@ The comparison of the blind version with the LLM draft also shows how far the dr
 **Two results are scored separately.** The *record* is what the model extracted; there, a derivable box is right
 when its count is null, because the model must not calculate. The *final diagram* is what the user sees after the
 checker has filled in derivable counts; there, the box must have the right count. Only the final diagram can be
-compared with a Mermaid diagram from the same model.
+compared with a Mermaid diagram from the same model. `scripts/score.py` does both.
 
-**Reading Mermaid.** A script turns nodes and arrows into the same boxes: the number after `n =` is the count, side
-nodes with an exclusion word are exclusions, and lines inside them are reasons. A person checks the conversion
-without knowing the score. A diagram that cannot be read counts as failed and is reported separately.
+**Reading Mermaid.** `scripts/read_mermaid.py` turns nodes and arrows into the same boxes: the number after `n =` is
+the count, side nodes with an exclusion word are exclusions, and lines inside them are reasons. Counts on arrows,
+diamonds and exclusions that point to the next step are read as well. A person checks the conversion without knowing
+the score; everything the script had to guess is listed. A diagram that cannot be read counts as failed and is
+reported separately. A label with brackets but without quotes is read all the same, although Mermaid refuses such a
+diagram and the user sees an error; the report says how many there are. In a first run with one local model, that
+was the case for 4 of 8 diagrams (checked with Mermaid 11).
 
 **Several flows in one text.** Every flow has its own score. Without a choice, all flows are expected. If the run was
 asked for one flow (`--flow hospitals`), only that one is scored, and boxes of the other flows are ignored.
@@ -196,26 +200,27 @@ asked for one flow (`--flow hospitals`), only that one is scored, and boxes of t
 - All exclusions after the same step are merged into one with reasons.
 - An exclusion without reasons equals an exclusion with a single reason of the same count.
 - If a model leaves out or adds an optional step in between, the boxes below are attached to the step above it.
+- An exclusion without a total, but with a count for every reason, shows its total: the reader sees all parts.
 
-**Matching.** Core boxes are paired one to one, from the start of the flow downwards: first the starting boxes,
-then the boxes below each matched pair, last whatever is left over. Among the possible pairs, the one with the most
-points wins: 1 for the same count, 0.5 for the same kind, up to 0.5 for similar labels. A pair needs the same count
-or clearly similar labels. Then the remaining boxes of the model are compared with the optional boxes, where the
-same count is enough and kind and parent do not matter. A right label with a wrong number is therefore *one wrong
-count*, not one missing and one extra box. Equal counts, such as two arms of the same size, are told apart by
-label. Unclear pairs are decided by a person who does not see which system produced them. Label similarity and its
-threshold are set on the development set.
+**Matching.** Boxes are paired one to one so that all pairs together have the most points: 1 for the same count, 0.5
+for the same kind, up to 0.5 for similar labels, 0.3 for the same parent, and 0.6 more if a core box gets its count.
+A pair needs the same count or clearly similar labels (0.5 or more on a scale from 0 to 1; set on the development set).
+A right label with a wrong number is therefore *one wrong count*, not one missing and one extra box. The same holds for
+two boxes that are the only ones left at the same place. Equal counts, such as two arms of the same size, are told
+apart by label and parent. If the counts of two or three boxes changed places, the labels decide, so that both are
+wrong. Optional boxes need the same count; kind and parent do not matter for them. Pairs that remain unclear are listed
+and decided by a person who does not see which system produced them.
 
 **Measures**
 
 | Measure | Definition |
 |---|---|
-| Count accuracy | precision, recall and F1 over core boxes with a number. A model box with a number that matches nothing lowers the precision; one that matches an optional box is ignored |
+| Count accuracy | precision, recall and F1 over core boxes with a number. A model box with a number that matches nothing lowers the precision; one that matches an optional box is ignored. So is, in the final diagram, a number that follows from the right counts by adding or subtracting, such as the group left after the first of two exclusions |
 | Structure | share of matched core boxes with the right parent and kind |
-| Fully correct | share of cases with every core box right (in the record or in the final diagram, see above) and no invented number |
+| Fully correct | share of flows with every core box right in count, kind and parent (in the record or in the final diagram, see above) and no invented number. A flow that the checks stopped is not shown, so it is not correct in the end. Flows with a `finding` are left out here |
 | Invented | numbers that are neither in the text nor derivable, per case. A number from the text in the wrong box is *misplaced*, a separate group. |
-| Gaps | for `derivable`: the record says missing, the final diagram has the right count. For `absent`: no number in either; all absent boxes count here, core or not. A calculated number passed off as stated is counted separately. |
-| Contradictions | reported loudly, reported in passing, passed over in silence, or repaired. Only the first is right: the user sees it before the diagram, with the counts involved. Repaired is the worst result, because nobody notices. |
+| Gaps | "Other reasons" without a count in the text stay open by default, with a warning outside the diagram that the reasons may overlap (developer's decision). Showing the remainder is an option; it is listed as filled, without a loss of points. In general: for `derivable`: the record says missing, the final diagram has the right count. For `absent`: no number in either; all absent boxes count here, core or not. A calculated number passed off as stated is counted separately. |
+| Contradictions | reported loudly, reported in passing, passed over in silence, or repaired. Only the first is right: the user sees it before the diagram, with the counts involved. Repaired is the worst result, because nobody notices. Reported means that both counts are named: the stated one and the sum. An added reason that fills the difference is a repair, too. |
 | Checker | share of wrong records stopped, share of right records blocked. Texts with a `finding` are counted apart: there, the right result is to stop and to name exactly that contradiction |
 | Stability | share of cases with the same flow in five runs |
 
@@ -225,8 +230,13 @@ quote. The share caught is reported per kind of error. For a text with a `findin
 the checker reports more than the known contradiction. Two swapped reasons keep every sum and every quote intact,
 so some errors will pass; that limit should be stated openly.
 
+The scoring itself was tested in the same way: 98 damaged copies of the development set, one mistake each, were all
+noticed, and the truth scored against itself was fully right for all 120 texts. The damaged copies for the checker, the
+stability over five runs and the intervals are not built yet.
+
 **Reporting.** Results per type, never one overall number across cohorts, trials and invented texts. Intervals come
-from resampling whole cases, because boxes of one text are not independent.
+from resampling whole cases, because boxes of one text are not independent. For test texts,
+`score.py` prints totals only; it writes details only to a folder inside `data/`.
 
 ## 7. Development, test and freezing
 
@@ -275,10 +285,14 @@ from resampling whole cases, because boxes of one text are not independent.
 | `data/dev/numbers/`, `data/test/numbers/` | number notation set with its templates |
 | `scripts/make_numbers.py` | builds the notation set from the templates |
 | `scripts/make_review.py` | writes the review sheets |
+| `scripts/score.py` | scores a folder of runs or a single answer; uses `pairing.py` (matching) and `read_mermaid.py` |
+| `scripts/test_score.py` | tests of the scoring, with invented texts and damaged copies of the development set |
 | `../view/evidence_view.py` | the view for users of the harness: text, passages, counts, contradictions |
 
 ```bash
 python3 scripts/fetch_texts.py && python3 scripts/validate.py && python3 scripts/make_review.py
+python3 scripts/score.py RUNS                                    # RUNS/<model>/<text>/<route>-<n>/ of the harness
+python3 scripts/score.py --case d07 attempts.json --flow hospitals
 ```
 
 The scripts need Python 3.10 or later and no packages. Texts come from NCBI in batches of ten, which took 5 seconds

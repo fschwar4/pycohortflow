@@ -282,6 +282,65 @@ def test_command_line():
         assert "data:image/svg+xml;base64," in page and "Declined" in page
 
 
+OPEN = record(
+    box("a", None, "step", 4960, "4960 patients", "Screened"),
+    box("b", "a", "exclusion", 2505, "2505 left", "Excluded"),
+    box("c", "b", "reason", 511, "511 without data", "No data"),
+    box("d", "b", "reason", 261, "261 declined", "Declined"),
+    box("e", "b", "reason", None, None, "Other reasons"),
+    box("f", "a", "step", 2455, "2455 stayed", "Analysed"),
+)
+OPEN_TEXT = (
+    "Of 4960 patients, 2505 left; two major reasons: 511 without data, 261 declined. 2455 stayed."
+)
+
+
+def test_other_reasons():
+    """Other reasons stay without a count, with a warning above the diagram; this can be changed."""
+    report = {"passed": True, "derived": {"e": [1733, "2505 - 511 - 261"]}}
+
+    def page(**more):
+        whole = ev.build(OPEN_TEXT, OPEN, report, figure=("image/png", b"x"), **more)
+        row = re.search(r'<tr[^>]*data-b="5".*?</tr>', whole, re.S).group()
+        return whole, re.search(r'<td class="c">(.*?)</td>', row)[1], row
+
+    whole, count, row = page()
+    assert count == "?" and "calculated" not in row and "may overlap" in row
+    warning = whole.index("is shown without a count")
+    assert warning < whole.index('id="figure"') and "it would be 1,733" in whole
+    assert "All automatic checks passed" not in whole and "Please look at" not in whole
+    whole, count, row = page(others="remainder")
+    assert count == "1,733" and "calculated" in row and "the text does not say so" in whole
+    assert report["derived"] == {"e": [1733, "2505 - 511 - 261"]}  # the report is not changed
+
+    boxes = ev.in_order(ev.clean(OPEN, None)[0]["boxes"])
+    derived = {}  # the same without help from the checker
+    assert list(ev.other_reasons(boxes, derived, "remainder")) == ["e"] and derived["e"][0] == 1733
+    try:
+        ev.other_reasons(boxes, {}, "guess")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("an unknown mode must be refused")
+
+
+def test_other_reasons_that_are_no_problem():
+    """A reason with a name, a count in the text or a missing total gives no such warning."""
+    for id_, change in (
+        ("e", {"label": "Moved away"}),
+        ("e", {"value": 1733}),
+        ("b", {"value": None}),
+    ):
+        rows = [{**b, **change} if b["id"] == id_ else b for b in OPEN["boxes"]]
+        boxes = ev.in_order(ev.clean(record(*rows), None)[0]["boxes"])
+        derived = {"e": (1733, "sum")} if "label" in change else {}
+        assert not ev.other_reasons(boxes, derived), change
+        assert "label" not in change or derived  # a named reason keeps its calculated count
+    rows = [{**b, "value": 2400} if b["id"] == "c" else b for b in OPEN["boxes"]]
+    boxes = ev.in_order(ev.clean(record(*rows), None)[0]["boxes"])
+    assert "more than the total" in ev.other_reasons(boxes, {}, "remainder")["e"]
+
+
 if __name__ == "__main__":
     for name, test in list(globals().items()):
         if name.startswith("test_"):
