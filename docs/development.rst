@@ -283,24 +283,40 @@ with Quarto from the sources under ``paper/``.
 One-time setup
 ^^^^^^^^^^^^^^
 
-1. Install Quarto ≥ 1.4 and a LaTeX toolchain (``xelatex`` on PATH, or
-   ``quarto install tinytex``).
-
-2. macOS only — install Latin Modern fonts:
+1. Install Quarto ≥ 1.4 and a LaTeX toolchain.  On macOS, Homebrew
+   installs both system-wide, for all projects and Python environments,
+   and the Latin Modern fonts for the current user:
 
    .. code-block:: bash
 
+      brew install --cask quarto basictex
       brew install --cask font-latin-modern font-latin-modern-math
 
-3. From the ``paper/`` directory, install the arXiv format, fetch the
+   BasicTeX is small; add the packages that Quarto and the template need:
+
+   .. code-block:: bash
+
+      sudo /Library/TeX/texbin/tlmgr update --self
+      sudo /Library/TeX/texbin/tlmgr install latexmk tcolorbox environ \
+        trimspaces framed xurl bookmark footnotehyper fvextra eso-pic \
+        orcidlink lm lm-math pgf caption float upquote setspace lineno \
+        adjustbox collectbox pdfcol tikzfill titlesec enumitem \
+        unicode-math fontawesome5 koma-script booktabs multirow parskip \
+        fancyhdr
+
+   Open a new terminal afterwards, so that both are on PATH.  On other
+   systems, or to install LaTeX for the current user only,
+   ``quarto install tinytex`` works as well.
+
+2. From the ``paper/`` directory, install the arXiv format, fetch the
    Nature CSL, and apply the local patch (fixes an upstream bug that
    italicises only the ``K`` of "Keywords"):
 
    .. code-block:: bash
 
-      quarto add mikemahoney218/quarto-arxiv
+      quarto add mikemahoney218/quarto-arxiv --no-prompt
       curl -L -o nature.csl https://www.zotero.org/styles/nature
-      ./patch-extension.sh
+      bash patch-extension.sh
 
 Rendering
 ^^^^^^^^^

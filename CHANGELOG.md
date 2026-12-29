@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Paper: the two links to the preprint itself point to
+  `https://osf.io/ncya2`, the page of the latest version, instead of the
+  DOI of version 1; a sentence that ended in a bare citation number names
+  the authors.
+- Paper: the PDF sets the text in two columns; title, abstract and Figure 1
+  span the page. The text now refers to Figure 1, and the links under
+  "Availability" are shorter.
+- `docs/development.rst`: the PDF build guide installs Quarto and LaTeX
+  system-wide with Homebrew on macOS and lists the LaTeX packages needed.
+
 ## [0.3.0] - 2026-12-29
 
 New: exclusion reasons with their own counts, checked against the
