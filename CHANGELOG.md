@@ -77,6 +77,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI runs the tests with `--require-node --cov`.
 - Interactive Generator: the title is 16 pt instead of 18 pt by default,
   because it now follows `[figure] title_fontsize` (see "Fixed").
+- README: the reproducibility statement now names its conditions (same
+  versions and settings of pycohortflow and Matplotlib) and says that
+  text can shift by a few points between Matplotlib releases.
 
 ### Removed
 

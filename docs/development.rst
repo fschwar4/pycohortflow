@@ -583,8 +583,8 @@ Generator can be reproduced in the other (see
 ``test_svg_regression.py`` — Rendering Regression
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Backs the claim that the same input renders the same diagram across
-machines and over time (see `SVG regression baselines`_).
+Backs the README's claim that box and arrow positions stay the same
+across Matplotlib releases (see `SVG regression baselines`_).
 
 - ``test_style_renders_like_baseline`` — Each built-in style renders the
   example cohort like ``tests/baselines/svg_<style>.json``.

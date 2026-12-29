@@ -1,7 +1,8 @@
 """Regression test: the built-in styles keep rendering the same diagram.
 
-The README states that "the same input renders the same diagram across
-machines and over time".  Each built-in style renders the example cohort
+The README states that the same input renders the same diagram on any
+machine, and that box and arrow positions stay the same across Matplotlib
+releases while text can shift by a few points.  Each built-in style renders the example cohort
 to SVG; the SVG is reduced to a normalised list of drawing primitives
 and compared with a baseline in ``tests/baselines/``.
 
