@@ -195,6 +195,29 @@ class TestSumCheck:
         fig, ax = plot_cfd(data)
         plt.close(fig)
 
+    def test_decimal_counts_ignore_floating_point_noise(self):
+        """Verify decimal counts that add up pass and are shown without noise."""
+        data = _with_reasons(
+            [{"label": "Declined", "n": 0.1}, {"label": "Moved", "n": 0.2}], n_prev=10.0, n_curr=9.7
+        )
+        fig, ax = plot_cfd(data)
+        (text,) = _exclusion_texts(ax)
+        assert text.get_text() == "Excluded (n = 0.3)\n• Declined (n = 0.1)\n• Moved (n = 0.2)"
+        plt.close(fig)
+
+    def test_missing_decimal_count_raises(self):
+        """Verify a real decimal gap still raises and names the missing count."""
+        data = _with_reasons([{"label": "Declined", "n": 0.2}], n_prev=10.0, n_curr=9.7)
+        with pytest.raises(ValueError, match=r"add up to 0\.2, but 0\.3 .*\"n\": 0\.1}"):
+            plot_cfd(data)
+
+    def test_large_whole_counts_are_compared_exactly(self):
+        """Verify the tolerance never hides a missing participant."""
+        reasons = [{"label": "Declined", "n": 2_999_999_998}]
+        data = _with_reasons(reasons, n_prev=3_000_000_000, n_curr=1)
+        with pytest.raises(ValueError, match="for the 1 without one"):
+            plot_cfd(data)
+
     def test_excess_reasons_raise(self):
         """Verify counts above the exclusion raise (overlapping reasons)."""
         data = _with_reasons([{"label": "Declined", "n": 20}, {"label": "Moved", "n": 20}])

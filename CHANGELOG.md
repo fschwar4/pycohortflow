@@ -18,8 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exclusion (previous N minus N): Python raises `ValueError` and the
   generator shows the same message otherwise. No unspecified remainder
   is allowed; exclusions without a known reason are listed explicitly,
-  e.g. as `{"label": "Reason not recorded", "n": 3}`. Nodes without the
-  key render as before, and `exclusion_description` stays available as
+  e.g. as `{"label": "Reason not recorded", "n": 3}`. Decimal counts,
+  e.g. of weighted cohorts, may differ by floating-point noise. Nodes
+  without the key render as before, and `exclusion_description` stays available as
   free text or as the heading of the list. `export()` and
   `plot_and_export()` carry the field into `.cohort.json`.
 - README: a "Scope" note saying that the package draws single-column
@@ -99,6 +100,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Python, so a blank heading becomes "Step <i>".
 - `plot_cfd` accepts NumPy numbers for `N`, e.g. `np.int64` from a
   pandas count; it raised `TypeError`. NumPy bools are still rejected.
+  Integers of any NumPy type are converted first, so small or unsigned
+  types neither overflow nor wrap around.
+- An exclusion computed from decimal `N` values is shown without
+  floating-point noise in both runtimes: 10.0 to 9.7 gives
+  "(n = 0.3)" instead of "(n = 0.3000000000000007)".
 - `plot_cfd` and the Interactive Generator wrapped some texts at
   different places; both now use the same rules. Words are split at
   ASCII whitespace only and never at hyphens (Python used to break
@@ -114,6 +120,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `title_fontweight` and `[box_geometry] pad_factor` were ignored; they
   now have the same effect as in `plot_cfd`.  Arrows end at the box
   outline.
+- Interactive Generator: Matplotlib's named font sizes (`"small"`,
+  `"large"`, ...) work for the title and the `[text]` sizes; the text
+  sizes were not drawn correctly before.
 - Interactive Generator: gradient colours are rounded like in Python
   (they could differ by one unit in one channel), and the Matplotlib
   colour names `tab:blue`, `C0`, `r` etc. work; they turned white.

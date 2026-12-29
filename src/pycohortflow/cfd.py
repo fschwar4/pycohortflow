@@ -23,11 +23,32 @@ from pycohortflow.cfd_util import (
 __all__ = ["plot_cfd"]
 
 
+def _plain_count(n):
+    """Return *n* as a Python ``int`` when it is an integer of any type.
+
+    Fixed-width NumPy integers overflow in sums and wrap around in
+    differences (``np.uint16(50) - np.uint16(100)`` is 65486); Python
+    integers do neither.  Other numbers are returned unchanged.
+    """
+    return int(n) if isinstance(n, numbers.Integral) else n
+
+
+def _excluded(n_prev, n_curr):
+    """Return ``n_prev - n_curr`` without binary floating-point noise.
+
+    Rounding to nine decimals turns ``10.0 - 9.7`` into 0.3 instead of
+    0.3000000000000007; integers are unaffected.  The Interactive Generator
+    (``excluded`` in ``docs/_static/js/cohortflow.js``) does the same.
+    """
+    return round(n_prev - n_curr, 9)
+
+
 def _check_exclusion_reasons(i, node, n_prev, n_curr):
     """Validate the optional ``exclusion_reasons`` of node *i*.
 
     The reason counts must add up to the computed exclusion
-    (``n_prev - n_curr``); no unspecified remainder is allowed.  The
+    (``n_prev - n_curr``); no unspecified remainder is allowed.  Decimal
+    counts (e.g. weighted cohorts) may differ by floating-point noise.  The
     Interactive Generator (``docs/_static/js/cohortflow.js``) applies the
     same rules with the same messages.
 
@@ -80,19 +101,21 @@ def _check_exclusion_reasons(i, node, n_prev, n_curr):
             raise TypeError(f"{where}: 'n' must be a non-negative number.")
         if not n >= 0:  # also rejects NaN, which would slip past the sum check
             raise ValueError(f"{where}: 'n' must be a non-negative number.")
-        pairs.append((label.strip(), n))
+        pairs.append((label.strip(), _plain_count(n)))
 
-    total = sum(n for _, n in pairs)
-    n_excluded = n_prev - n_curr
-    if total < n_excluded:
-        missing = n_excluded - total
+    total = round(sum(n for _, n in pairs), 9)
+    n_excluded = _excluded(n_prev, n_curr)
+    # Below 0.5, so that whole numbers which differ are never taken as equal.
+    tolerance = min(1e-9 * max(1, n_prev), 0.5)
+    if total < n_excluded - tolerance:
+        missing = _excluded(n_excluded, total)
         raise ValueError(
             f"Node {i}: the exclusion reasons add up to {total}, but {n_excluded} "
             f"participants were excluded (N went from {n_prev} to {n_curr}). "
             f"Every excluded participant needs a reason: for the {missing} without one, "
             f'add a reason such as {{"label": "Reason not recorded", "n": {missing}}}.'
         )
-    if total > n_excluded:
+    if total > n_excluded + tolerance:
         raise ValueError(
             f"Node {i}: the exclusion reasons add up to {total}, but only {n_excluded} "
             f"participants were excluded (N went from {n_prev} to {n_curr}). "
@@ -296,13 +319,14 @@ def plot_cfd(
 
     # ── 2. Data Processing & Sizing ────────────────────────────────────
     processed_nodes = []
+    counts = [_plain_count(node["N"]) for node in data]
 
     for i, node in enumerate(data):
-        n_curr = node["N"]
-        n_prev = data[i - 1]["N"] if i > 0 else n_curr
-        n_excluded = n_prev - n_curr
+        n_curr = counts[i]
+        n_prev = counts[i - 1] if i > 0 else n_curr
+        n_excluded = _excluded(n_prev, n_curr)
 
-        if n_excluded < 0:
+        if n_curr > n_prev:
             raise ValueError(f"Node {i} has more patients ({n_curr}) than previous step.")
 
         reasons = _check_exclusion_reasons(i, node, n_prev, n_curr)

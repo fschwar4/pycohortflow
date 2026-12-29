@@ -20,7 +20,7 @@ from matplotlib.patches import FancyBboxPatch
 matplotlib.use("Agg")  # non-interactive backend for CI
 
 from pycohortflow import plot_cfd
-from pycohortflow.cfd import _node_labels
+from pycohortflow.cfd import _check_exclusion_reasons, _excluded, _node_labels
 from pycohortflow.cfd_util import _exclusion_lines, load_style_config, wrap_lines
 
 # ---------------------------------------------------------------------------
@@ -151,6 +151,22 @@ class TestNumpyN:
         _, ax = plot_cfd([{"N": np.float64(100.0)}, {"N": np.float64(70.0)}])
         assert "(n = 100.0)" in _texts(ax)
 
+    def test_unsigned_counts_do_not_wrap_around(self):
+        """Verify a rising unsigned N raises instead of giving a huge exclusion."""
+        with pytest.raises(ValueError, match="more patients"):
+            plot_cfd([{"N": np.uint16(50)}, {"N": np.uint16(100)}])
+
+    def test_small_integer_types_do_not_overflow(self):
+        """Verify reason counts are summed beyond the range of their NumPy type."""
+        reasons = [
+            {"label": "Declined", "n": np.uint8(200)},
+            {"label": "Moved", "n": np.uint8(100)},
+        ]
+        _, ax = plot_cfd([{"N": np.int16(400)}, {"N": np.uint8(100), "exclusion_reasons": reasons}])
+        assert _exclusion_texts(ax) == [
+            "Excluded (n = 300)\n• Declined (n = 200)\n• Moved (n = 100)"
+        ]
+
     def test_numpy_bool_rejected(self):
         """Verify a NumPy bool is rejected like a Python bool."""
         with pytest.raises(TypeError, match="must be a non-negative number"):
@@ -207,6 +223,29 @@ process.stdout.write(JSON.stringify({
 }));
 """
 
+_SUM_CHECK_SCRIPT = """
+const m = await import(process.argv[1]);
+let input = "";
+for await (const chunk of process.stdin) input += chunk;
+process.stdout.write(JSON.stringify(JSON.parse(input).map(([prev, node]) => {
+  try { m.checkExclusionReasons(1, node, prev); }
+  catch (e) { return e.message; }
+  return m.excluded(prev, node.N);
+})));
+"""
+
+#: ``(previous N, N, reason counts)``
+_SUM_CASES = [
+    (10.0, 9.7, [0.1, 0.2]),  # equal up to floating-point noise
+    (1234.5, 1200.1, [30.3, 4.1]),
+    (1.0, 0.0, [0.1] * 10),
+    (10.0, 9.7, [0.1, 0.1]),  # 0.1 is missing
+    (10.0, 9.7, [0.1, 0.3]),  # 0.1 too many
+    (100, 70, [20, 10]),
+    (100, 70, [20, 9]),
+    (3_000_000_000, 1, [2_999_999_998]),  # one of three billion is missing
+]
+
 _PARITY_TEXTS = [
     ["A rather long description text", 15],
     ["Declined to participate / Lost to follow-up", 30],
@@ -232,12 +271,10 @@ _PARITY_NODES = [
 ]
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
-def test_js_helpers_match_python():
-    """Verify wrapLines, exclusionLines and nodeLabels give Python's results."""
-    payload = json.dumps({"texts": _PARITY_TEXTS, "nodes": _PARITY_NODES})
+def _run_node(script, payload):
+    """Run *script* on the generator module with *payload* on stdin; return its JSON."""
     result = subprocess.run(
-        [shutil.which("node"), "--input-type=module", "-e", _NODE_SCRIPT, _JS_MODULE.as_uri()],
+        [shutil.which("node"), "--input-type=module", "-e", script, _JS_MODULE.as_uri()],
         input=payload,
         capture_output=True,
         text=True,
@@ -245,9 +282,35 @@ def test_js_helpers_match_python():
         timeout=60,
         check=True,
     )
+    return json.loads(result.stdout)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
+def test_js_helpers_match_python():
+    """Verify wrapLines, exclusionLines and nodeLabels give Python's results."""
+    payload = json.dumps({"texts": _PARITY_TEXTS, "nodes": _PARITY_NODES})
     expected = {
         "wrap": [wrap_lines(t, w) for t, w in _PARITY_TEXTS],
         "exclusion": [_exclusion_lines(t, 7, [(t, 7)], w) for t, w in _PARITY_TEXTS],
         "labels": [list(_node_labels(i, d)) for i, d in enumerate(_PARITY_NODES)],
     }
-    assert json.loads(result.stdout) == expected
+    assert _run_node(_NODE_SCRIPT, payload) == expected
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
+def test_js_sum_check_matches_python():
+    """Verify both runtimes accept and reject the same counts with the same message."""
+    cases = [
+        (prev, {"N": n, "exclusion_reasons": [{"label": "R", "n": k} for k in counts]})
+        for prev, n, counts in _SUM_CASES
+    ]
+    expected = []
+    for prev, node in cases:
+        try:
+            _check_exclusion_reasons(1, node, prev, node["N"])
+            expected.append(_excluded(prev, node["N"]))
+        except ValueError as exc:
+            # JavaScript prints whole floats without ".0"
+            expected.append(str(exc).replace("10.0 ", "10 "))
+    assert _run_node(_SUM_CHECK_SCRIPT, json.dumps(cases)) == expected
+    assert [isinstance(e, str) for e in expected] == [False] * 3 + [True, True, False, True, True]

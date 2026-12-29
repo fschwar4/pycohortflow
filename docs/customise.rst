@@ -80,7 +80,8 @@ Below is the complete default configuration with explanations.
    figsize_width = 12        # minimum figure width (inches)
    figsize_height = 8        # minimum figure height (inches)
    dpi = 200                 # resolution (dots per inch)
-   title_fontsize = 16       # figure title font size
+   title_fontsize = 16       # figure title font size (points, or a
+                             # Matplotlib name such as "large")
    title_fontweight = "bold" # figure title weight
    title_pad = 20            # padding above the title (points)
 

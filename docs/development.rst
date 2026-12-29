@@ -572,8 +572,8 @@ Generator can be reproduced in the other (see
   units.
 - **TestExportRoundTrip** — ``export()`` output rendered by the
   generator matches ``plot_cfd``, including baked palettes.
-- Single settings — the title font, ``pad_factor``, gradients, colour
-  names, hyphens in wrapped texts and an empty
+- Single settings — the title font, named font sizes, ``pad_factor``,
+  gradients, colour names, hyphens in wrapped texts and an empty
   ``exclusion_description`` have the same effect in both runtimes.
 - Strict expected failures document the differences that remain: the
   body-text offset, the rendered proportions (non-uniform scale of the

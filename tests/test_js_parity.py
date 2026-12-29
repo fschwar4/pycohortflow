@@ -791,6 +791,31 @@ def test_title_font(both, tmp_path):
     assert js.title["bold"] is py.title["bold"]
 
 
+@pytest.mark.parametrize("size", ["xx-small", "small", "medium", "large", "xx-large", "smaller"])
+def test_named_font_sizes(both, tmp_path, size):
+    """Verify Matplotlib's named font sizes give the same sizes in both runtimes."""
+    toml_text = (
+        f'[figure]\ntitle_fontsize = "{size}"\n\n'
+        f'[text]\nfontsize_title = "{size}"\nfontsize_main = "{size}"\n'
+        f'fontsize_exclusion = "{size}"\n'
+    )
+    py, js, *_ = both(EXAMPLE, "white", toml_text=toml_text, tmp_path=tmp_path, figure_title="T")
+    assert js.title["size"] == pytest.approx(py.title["size"] * PX_PER_PT)
+    assert [t.size for t in js.texts] == pytest.approx([t.size * PX_PER_PT for t in py.texts])
+    for j, p in zip(js.boxes, py.boxes):
+        assert_points_close((j.x, j.y, j.w, j.h), (p.x, p.y, p.w, p.h), f"{p.kind} box")
+
+
+@pytest.mark.parametrize("value", ['"huge"', '""', "0", "-4"])
+def test_unusable_title_size_falls_back(node_executable, value):
+    """Verify the generator draws an unusable title size as 16 pt, never as NaN."""
+    options = {"figureTitle": "T", "customToml": f"[figure]\ntitle_fontsize = {value}\n"}
+    svg = render_js(node_executable, EXAMPLE, **options)
+    title = next(c for c in svg["children"] if c["tag"] == "text")["attrs"]
+    assert float(title["font-size"]) == pytest.approx(16 * PX_PER_PT)
+    assert "NaN" not in json.dumps(svg)
+
+
 def test_hyphenated_text_wraps_the_same(both):
     """Verify text with a hyphen at the wrap width wraps the same way."""
     excl = "Patients were lost to follow-up"

@@ -130,11 +130,20 @@ export function nodeLabels(i, d) {
 const REASON_BULLET = "• ";
 const REASON_INDENT = "   ";
 
+/** Rounds to nine decimals, which removes binary floating-point noise. */
+const round9 = (x) => Number(x.toFixed(9));
+
+/** nPrev - nCurr without floating-point noise (_excluded in cfd.py). */
+export function excluded(nPrev, nCurr) {
+  return round9(nPrev - nCurr);
+}
+
 /**
  * Validates node i's optional `exclusion_reasons` and returns them as
  * [{label, n}] (labels trimmed); [] when absent, null or empty. Throws an
  * Error when the list is malformed or the counts do not add up to the
- * exclusion (nPrev - N); no unspecified remainder is allowed.
+ * exclusion (nPrev - N); no unspecified remainder is allowed. Decimal
+ * counts may differ by floating-point noise.
  */
 export function checkExclusionReasons(i, node, nPrev) {
   const reasons = node.exclusion_reasons;
@@ -161,11 +170,13 @@ export function checkExclusionReasons(i, node, nPrev) {
     return { label: reason.label.trim(), n: reason.n };
   });
 
-  const total = pairs.reduce((sum, r) => sum + r.n, 0);
+  const total = round9(pairs.reduce((sum, r) => sum + r.n, 0));
   const nCurr = node.N;
-  const nExcluded = nPrev - nCurr;
-  if (total < nExcluded) {
-    const missing = nExcluded - total;
+  const nExcluded = excluded(nPrev, nCurr);
+  // Below 0.5, so that whole numbers which differ are never taken as equal.
+  const tolerance = Math.min(1e-9 * Math.max(1, nPrev), 0.5);
+  if (total < nExcluded - tolerance) {
+    const missing = excluded(nExcluded, total);
     throw new Error(
       `Node ${i}: the exclusion reasons add up to ${total}, but ${nExcluded} ` +
       `participants were excluded (N went from ${nPrev} to ${nCurr}). ` +
@@ -173,7 +184,7 @@ export function checkExclusionReasons(i, node, nPrev) {
       `add a reason such as {"label": "Reason not recorded", "n": ${missing}}.`
     );
   }
-  if (total > nExcluded) {
+  if (total > nExcluded + tolerance) {
     throw new Error(
       `Node ${i}: the exclusion reasons add up to ${total}, but only ${nExcluded} ` +
       `participants were excluded (N went from ${nPrev} to ${nCurr}). ` +
@@ -206,6 +217,22 @@ export function exclusionLines(description, nExcluded, reasons, width) {
     lines.push(REASON_BULLET + wrapped[0], ...wrapped.slice(1).map(l => REASON_INDENT + l));
   }
   return lines;
+}
+
+// Matplotlib's named font sizes in points, for its default font.size of 10.
+const NAMED_FONT_SIZES = {
+  "xx-small": 5.79, "x-small": 6.94, "small": 8.33, "medium": 10,
+  "large": 12, "x-large": 14.4, "xx-large": 17.28, "larger": 12, "smaller": 8.33,
+};
+
+/**
+ * Font size in CSS pixels for a size from the TOML style: a number of
+ * points or one of Matplotlib's names ("large"). Anything else gives the
+ * fallback, so that no NaN reaches the layout.
+ */
+export function fontPx(size, fallback) {
+  const points = NAMED_FONT_SIZES[size] ?? Number(size);
+  return (points > 0 && Number.isFinite(points) ? points : fallback) * 1.33;
 }
 
 let measureCtx = null;
@@ -258,7 +285,7 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
   // 1. Process Nodes
   const nodes = data.map((d, i) => {
     const nPrev = i > 0 ? data[i-1].N : d.N;
-    const exclN = nPrev - d.N;
+    const exclN = excluded(nPrev, d.N);
     const reasons = checkExclusionReasons(i, d, nPrev);
     const { heading, description, exclusionDescription } = nodeLabels(i, d);
     const tLines = wrapLines(heading, layout.main_title_width);
@@ -293,7 +320,7 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
   // Title band above the diagram: title_pad (Matplotlib points) in layout
   // units (≈ inches), plus the extra height of a title larger than 16 pt,
   // so that a large title is neither cut off nor drawn over the first box.
-  const titlePx = (cfg.figure.title_fontsize ?? 16) * 1.33;
+  const titlePx = fontPx(cfg.figure.title_fontsize, 16);
   const titleH = figureTitle
     ? (cfg.figure.title_pad ?? 20) / 72 + Math.max(0, titlePx - 16 * 1.33) / S
     : 0;
@@ -366,8 +393,8 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
       svg.appendChild(g);
     };
 
-    const tSz = txt.fontsize_title * 1.33;
-    const bSz = txt.fontsize_main * 1.33;
+    const tSz = fontPx(txt.fontsize_title, 12);
+    const bSz = fontPx(txt.fontsize_main, 10);
 
     const textTop = yc - n.mainH/2 + geom.text_top_padding;
     text(n.tLines, centerX, textTop, tSz, n.headingWeight);
@@ -381,7 +408,7 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
 
       if (n.exclN > 0) {
         const midY = (prevY + currY) / 2;
-        const eSz = txt.fontsize_exclusion * 1.33;
+        const eSz = fontPx(txt.fontsize_exclusion, 9);
         const eTextH = n.eLines.length * eSz * 1.2 / S;
 
         // Left-aligned italic exclusion lines starting at xPx (pixels). A

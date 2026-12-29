@@ -356,8 +356,10 @@ mixed in one diagram.
   string, or ``n`` is not a non-negative number (``TypeError``, or
   ``ValueError`` for a blank label or a negative count).
 
-An empty list counts as no reasons.  NumPy integers are accepted as
-counts, so a tally from pandas can be used directly:
+An empty list counts as no reasons.  Decimal counts, for example of a
+weighted cohort, may differ from the exclusion by floating-point noise.
+NumPy integers are accepted as counts, so a tally from pandas can be used
+directly:
 
 .. code-block:: python
 
