@@ -49,17 +49,47 @@ export function gradientPalette(start, end, n) {
   });
 }
 
+// Text length in code points, as Python's len() counts it (a UTF-16
+// .length counts an emoji as two).
+const textLength = (s) => Array.from(s).length;
+
+// Word separators for wrapLines: ASCII whitespace only, so a non-breaking
+// space keeps two words together (the same set as wrap_lines in
+// src/pycohortflow/cfd_util.py; \s would also match U+00A0).
+const WRAP_WHITESPACE = /[ \t\n\r\f\v]+/;
+
+/**
+ * Greedy word wrap, identical to wrap_lines in cfd_util.py: words joined
+ * with single spaces, never split (not even at hyphens); a word longer
+ * than width gets a line of its own.
+ */
 export function wrapLines(text, width) {
   if (!text) return [];
-  const words = text.split(/\s+/);
   const lines = [];
-  let current = words[0] || "";
-  for (let i = 1; i < words.length; i++) {
-    if (current.length + 1 + words[i].length <= width) current += " " + words[i];
-    else { lines.push(current); current = words[i]; }
+  let current = "";
+  for (const word of text.split(WRAP_WHITESPACE)) {
+    if (!word) continue;
+    if (!current) current = word;
+    else if (textLength(current) + 1 + textLength(word) <= width) current += " " + word;
+    else { lines.push(current); current = word; }
   }
   if (current) lines.push(current);
   return lines;
+}
+
+/**
+ * Heading, description and exclusion label of node i, by the rules of
+ * _node_labels (src/pycohortflow/cfd.py): null counts as missing, a
+ * missing or blank heading becomes "Step <i + 1>", a missing exclusion
+ * label "Excluded"; a given exclusion label is used as is ("" shows only
+ * the count). All three are trimmed.
+ */
+export function nodeLabels(i, d) {
+  return {
+    heading: (d.heading || "").trim() || `Step ${i+1}`,
+    description: (d.description || "").trim(),
+    exclusionDescription: d.exclusion_description == null ? "Excluded" : d.exclusion_description.trim(),
+  };
 }
 
 // --- Structured exclusion reasons ---
@@ -131,7 +161,7 @@ export function countedLines(text, n, width) {
   const count = `(n = ${n})`;
   const lines = wrapLines(text, width);
   const last = lines.length - 1;
-  if (last >= 0 && lines[last].length + 1 + count.length <= width) lines[last] += " " + count;
+  if (last >= 0 && textLength(lines[last]) + 1 + count.length <= width) lines[last] += " " + count;
   else lines.push(count);
   return lines;
 }
@@ -203,33 +233,29 @@ function renderInternal(data, cfg, { figureTitle, transparent, mainPalette, excl
     const nPrev = i > 0 ? data[i-1].N : d.N;
     const exclN = nPrev - d.N;
     const reasons = checkExclusionReasons(i, d, nPrev);
-    const tLines = wrapLines(d.heading || `Step ${i+1}`, layout.main_title_width);
-    const bLines = [`(n = ${d.N})`, ...(d.description ? ["", ...wrapLines(d.description, layout.main_text_width)] : [])];
-    const eLines = exclusionLines(d.exclusion_description || "Excluded", exclN, reasons, layout.exclusion_text_width);
+    const { heading, description, exclusionDescription } = nodeLabels(i, d);
+    const tLines = wrapLines(heading, layout.main_title_width);
+    const bLines = [`(n = ${d.N})`, ...(description ? ["", ...wrapLines(description, layout.main_text_width)] : [])];
+    const eLines = exclusionLines(exclusionDescription, exclN, reasons, layout.exclusion_text_width);
 
     const mainH = Math.max(geom.min_main_height,
       geom.padding + (tLines.length * geom.title_line_height) + geom.title_body_gap + (bLines.length * geom.body_line_height));
     const exclH = Math.max(geom.min_exclusion_height, geom.padding + (eLines.length * geom.body_line_height));
-    // Height needed to display the exclusion *text* alone (no box) at
-    // the rendered SVG font size, in layout units. Used to size the
-    // gap in text mode so we don't reserve box-sized empty space.
-    const exclTextH = (eLines.length * txt.fontsize_exclusion * 1.33 * 1.2) / S;
 
     return {
-      ...d, exclN, tLines, bLines, eLines, mainH, exclH, exclTextH, hasReasons: reasons.length > 0,
+      ...d, exclN, tLines, bLines, eLines, mainH, exclH, hasReasons: reasons.length > 0,
       color: resolveColor(d.color, mColors[i]),
       exclColor: resolveColor(d.exclusion_color, eColors[i]),
       headingWeight: d.heading_fontweight || headingWeightDefault
     };
   });
 
-  // 2. Layout — gap between two boxes accommodates the exclusion. In
-  // box mode the gap is sized for the side card; in text mode there
-  // is no box, so we only need room for the rendered text.
-  const gaps = nodes.slice(1).map((n, i) => {
+  // 2. Layout — the gap between two boxes leaves room for the
+  // exclusion box height in both modes, as plot_cfd does, so text mode
+  // (minimal style) has the same vertical spacing in both runtimes.
+  const gaps = nodes.slice(1).map((n) => {
     if (n.exclN <= 0) return layout.base_gap;
-    const gapH = exclusionMode === "text" ? n.exclTextH : n.exclH;
-    return Math.max(layout.base_gap, gapH + 2 * geom.clearance);
+    return Math.max(layout.base_gap, n.exclH + 2 * geom.clearance);
   });
 
   const yCenters = [layout.top_margin + nodes[0].mainH / 2];

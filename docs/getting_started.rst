@@ -240,8 +240,9 @@ Every element in the ``data`` list is a dictionary with the following keys:
      - Additional body text rendered below the title.
    * - ``exclusion_description``
      - No
-     - Label for the exclusion side-box (defaults to ``"Excluded"``).
-       With ``exclusion_reasons`` it is the heading of the reason list.
+     - Label for the exclusion side-box (defaults to ``"Excluded"``;
+       ``""`` shows only the count).  With ``exclusion_reasons`` it is
+       the heading of the reason list.
    * - ``exclusion_reasons``
      - No
      - List of ``{"label": str, "n": int}`` entries, one per reason for
