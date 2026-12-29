@@ -1,0 +1,6 @@
+# The data lie in /data, which the .gitignore at the top ignores. These lines are a second lock,
+# in case answers or article text ever end up here: this repository is public.
+dev/
+test/
+local/
+__pycache__/
