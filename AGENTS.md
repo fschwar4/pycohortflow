@@ -79,6 +79,11 @@ licensed EUPL-1.2.
 - Only when the developer asks (exception: the branch command of the session start): output the bash
   commands to commit and push – on a work branch also to open the pull request and merge. The developer
   runs them.
+- Whenever the developer has to wait for CI (e.g. before a merge), output the command that follows it in the
+  terminal as well, as its own bash block: `cd <path of the clone> && gh pr checks <number> --watch`, or after a
+  push to `main` `cd <path of the clone> && gh run watch --exit-status` (choose the run "CI"). It ends by itself;
+  the next step follows only if every check shows `pass`. Straight after a push it may report "no checks
+  reported" – then run it again after a few seconds.
 - If `main` accepts only signed commits, the commit in these commands is followed by the signature check
   `git log --format='%h %G? %s' origin/main..HEAD`: every line must show `G`. If a line shows another letter
   (`N` = no signature), the branch is not pushed as it is: output the fix that puts its changes into one new
