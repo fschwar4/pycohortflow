@@ -1,18 +1,20 @@
 """Export cohort data and resolved style for the Interactive Generator.
 
-The generator (``docs/generator.rst``) accepts two inputs: a JSON list
-of cohort steps and an optional TOML overrides block.  This module
-serialises a :func:`pycohortflow.plot_cfd` invocation into exactly that
-pair of artefacts, so a Python-rendered figure can be reproduced in the
-browser without re-running Python.
+This module serialises a :func:`pycohortflow.plot_cfd` invocation into
+the inputs of the generator (``docs/generator.rst``), so a
+Python-rendered figure can be reproduced in the browser without
+re-running Python.
 
-Two files are produced:
+Three files are produced:
 
-* ``<basename>.cohort.json`` — paste into the generator's
-  *Cohort data (JSON)* textarea.
-* ``<basename>.style.toml`` — paste into the *TOML overrides* textarea.
+* ``<basename>.bundle.json`` — everything in one file; open it with the
+  generator's *Load Bundle* button.
+* ``<basename>.cohort.json`` — the data alone; paste into the *Cohort
+  data (JSON)* textarea.
+* ``<basename>.style.toml`` — the style alone; paste into the *TOML
+  overrides* textarea.
 
-The JSON wraps the data list in an envelope with a ``_meta`` block so
+The cohort JSON wraps the data list in an envelope with a ``_meta`` block so
 ``figure_title`` and ``transparent`` round-trip too::
 
     {
@@ -29,6 +31,20 @@ The Interactive Generator's JS reads ``_meta.figure_title`` and
 ``_meta.transparent`` on paste and auto-populates the matching inputs.
 For backwards compatibility the JS also accepts a bare list (legacy
 form) without an envelope.
+
+The bundle is that envelope plus a format marker and the style::
+
+    {
+      "format": "pycohortflow-bundle",
+      "format_version": 1,
+      "_meta": { ... },
+      "data": [ ... ],
+      "style": {"base": "white", "toml": "<contents of the .style.toml file>"}
+    }
+
+``format_version`` describes this container only, not the schema of
+``data``: the generator hands ``data`` on unread, so a new node key needs
+no new version.  The reader is ``docs/_static/js/bundle.js``.
 """
 
 from __future__ import annotations
@@ -49,6 +65,11 @@ from pycohortflow.cfd_util import (
 )
 
 __all__ = ["export"]
+
+#: Marker and version of the bundle container.  ``docs/_static/js/bundle.js``
+#: checks both; increase the version when an older reader would misread the file.
+BUNDLE_FORMAT = "pycohortflow-bundle"
+BUNDLE_FORMAT_VERSION = 1
 
 
 def _resolve_full_config(
@@ -163,10 +184,10 @@ def export(
         transparent: Background-transparency flag.  Always written to
             ``_meta.transparent``; the JS generator auto-populates the
             transparent checkbox on paste.
-        out_dir: Directory to write the two files into.  Created if
+        out_dir: Directory to write the three files into.  Created if
             missing.  When ``None``, no files are written and only the
             in-memory strings are returned.
-        basename: File-name stem for the export pair.  Paired with
+        basename: File-name stem for the exported files.  Paired with
             *out_dir*.  Required to write to disk.
         **kwargs: Same ad-hoc overrides accepted by :func:`plot_cfd`.
             ``dpi`` and ``figsize`` are baked into the TOML's
@@ -179,6 +200,8 @@ def export(
     Returns:
         A dict with these keys:
 
+        * ``"bundle_json"`` (``str``) — data, style and metadata in one
+          JSON document, for the generator's *Load Bundle* button.
         * ``"cohort_json"`` (``str``) — the JSON contents to paste into
           the *Cohort data (JSON)* textarea.
         * ``"style_toml"`` (``str``) — the TOML contents to paste into
@@ -186,6 +209,7 @@ def export(
         * ``"json_path"`` (:class:`pathlib.Path` | ``None``) — the
           file path written, or ``None`` when no files were requested.
         * ``"toml_path"`` (:class:`pathlib.Path` | ``None``) — same.
+        * ``"bundle_path"`` (:class:`pathlib.Path` | ``None``) — same.
 
     Raises:
         ValueError: If *style* is not a recognised built-in style, if a
@@ -204,7 +228,7 @@ def export(
             >>> "[figure]" in result["style_toml"]
             True
 
-        Write the pair to disk alongside the figure::
+        Write the files to disk alongside the figure::
 
             >>> from pycohortflow import plot_cfd, export
             >>> fig, ax = plot_cfd(data, style="colorful", save_dir="out", img_name="study")
@@ -238,11 +262,23 @@ def export(
     }
     cohort_json = json.dumps(envelope, indent=2, ensure_ascii=False, cls=_DataJSONEncoder)
 
+    # 4. Combine both into one bundle.  The style travels as the TOML text
+    #    itself, so the generator receives the same style by either route.
+    bundle = {
+        "format": BUNDLE_FORMAT,
+        "format_version": BUNDLE_FORMAT_VERSION,
+        **envelope,
+        "style": {"base": style, "toml": style_toml},
+    }
+    bundle_json = json.dumps(bundle, indent=2, ensure_ascii=False, cls=_DataJSONEncoder)
+
     result: dict[str, Any] = {
         "cohort_json": cohort_json,
         "style_toml": style_toml,
+        "bundle_json": bundle_json,
         "json_path": None,
         "toml_path": None,
+        "bundle_path": None,
     }
 
     if out_dir is not None and basename is not None:
@@ -250,9 +286,12 @@ def export(
         out.mkdir(parents=True, exist_ok=True)
         json_path = out / f"{basename}.cohort.json"
         toml_path = out / f"{basename}.style.toml"
+        bundle_path = out / f"{basename}.bundle.json"
         json_path.write_text(cohort_json + "\n", encoding="utf-8")
         toml_path.write_text(style_toml, encoding="utf-8")
+        bundle_path.write_text(bundle_json + "\n", encoding="utf-8")
         result["json_path"] = json_path
         result["toml_path"] = toml_path
+        result["bundle_path"] = bundle_path
 
     return result

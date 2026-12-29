@@ -121,9 +121,10 @@ fig, ax = plot_cfd(
 
 ## Sharing a figure with a non-Python user
 
-Use `plot_and_export` to render the figure **and** write a paste-ready
-`.cohort.json` + `.style.toml` pair that re-creates the diagram in
-the [Interactive Generator](https://fschwar4.github.io/pycohortflow/generator.html):
+Use `plot_and_export` to render the figure **and** write a `.bundle.json`
+file that re-creates the diagram in the
+[Interactive Generator](https://fschwar4.github.io/pycohortflow/generator.html)
+with its *Load Bundle* button:
 
 ```python
 from pycohortflow import plot_and_export
@@ -137,6 +138,7 @@ fig, ax, exp = plot_and_export(
     save_format=["png", "pdf"],
 )
 # export/study.png             (figure)
+# export/study.bundle.json     → open with "Load Bundle"
 # export/study.cohort.json     → paste into "Cohort data (JSON)"
 # export/study.style.toml      → paste into "TOML overrides"
 ```
@@ -174,7 +176,7 @@ edit that file (and run `python scripts/sync_roadmap.py`) to update it.
 - [x] Add: Verbose option for communication of saving options (delivered as `verbose=False` in v0.1.3)
 - [x] Add: Export Python data + resolved style as a paste-ready `.cohort.json` + `.style.toml` pair for the Interactive Generator (delivered as `export()` and `plot_and_export()` in v0.1.4)
 - [x] Add: Structured exclusion reasons with per-reason counts, checked against the computed exclusion in Python and the Interactive Generator (delivered as `exclusion_reasons` in v0.3.0)
-- [ ] Add: "Load Bundle" button in the Interactive Generator that reads a single combined JSON file (data + style + meta) and auto-populates all inputs, removing the two-textarea paste step
+- [x] Add: "Load Bundle" button in the Interactive Generator that reads a single combined JSON file (data + style + meta) and auto-populates all inputs, removing the two-textarea paste step (delivered with the `.bundle.json` file of `export()` and `plot_and_export()` in v0.4.0)
 - [ ] Add: Python-based PRISMA2020 style generation, if necessary
 - [ ] Add: Diagrams for multiple Arms (e.g. something like CONSORT style)
 - [ ] Add: Multi-source / multi-center patient recruitment — support several parallel input streams (e.g. one box per recruiting site or registry) that merge into a single downstream cohort flow, including aggregated participant counts and per-source labelling

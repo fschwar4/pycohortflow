@@ -7,6 +7,15 @@ preview updates as you type. The resulting diagram can be downloaded as
 SVG, PNG or PDF. The Generate button below the inputs forces a manual
 refresh.
 
+**Load Bundle** opens a ``.bundle.json`` file written by the Python
+functions ``export()`` or ``plot_and_export()`` and fills in every input:
+data, style, figure title, transparent background and TOML overrides.
+Whatever was in the inputs before is replaced. The file is read in your
+browser and is not uploaded. The TOML overrides then hold the complete
+style of the figure, so they take precedence over the *Style* menu; clear
+them to switch to another built-in style (see
+:ref:`exporting-for-the-generator`).
+
 The JSON uses the same keys as the Python data format (see
 :doc:`getting_started`). Per-reason exclusion counts go into
 ``exclusion_reasons``, e.g.
@@ -34,6 +43,13 @@ the generator shows an error when they do not add up to the exclusion
 
    <!-- ── Generator UI ──────────────────────────────────────────── -->
    <div id="cfgen-app">
+
+     <!-- Load a bundle file -->
+     <div class="cfgen-load-row">
+       <button id="cfgen-load" class="cfgen-btn">Load Bundle</button>
+       <input id="cfgen-file" type="file" accept=".json,application/json" hidden>
+       <span>Fills in all inputs from a <code>.bundle.json</code> file.</span>
+     </div>
 
      <!-- Input row -->
      <div class="cfgen-row">
@@ -80,6 +96,7 @@ the generator shows an error when they do not add up to the exclusion
 
    <!-- ── Inline module script ──────────────────────────────────── -->
    <script type="module">
+     import { readBundle } from "./_static/js/bundle.js";
      import { plotCfd } from "./_static/js/cohortflow.js";
      import { downloadSVG, downloadPNG, downloadPDF } from "./_static/js/exporter.js";
 
@@ -102,6 +119,8 @@ the generator shows an error when they do not add up to the exclusion
      const titleEl   = $("cfgen-title");
      const transpEl  = $("cfgen-transparent");
      const tomlEl    = $("cfgen-toml");
+     const loadBtn   = $("cfgen-load");
+     const fileEl    = $("cfgen-file");
      const genBtn    = $("cfgen-generate");
      const errorEl   = $("cfgen-error");
      const previewEl = $("cfgen-preview");
@@ -165,9 +184,9 @@ the generator shows an error when they do not add up to the exclusion
      // Track the last-applied envelope by its _meta.exported_at value.
      // When generate() sees a different value, it auto-populates the
      // title and transparent inputs from the envelope's _meta block.
-     // This handles BOTH paste events and programmatic loads (e.g. a
-     // future "Load file" button assigning to dataEl.value), without
-     // overwriting manual edits during normal typing/re-renders.
+     // This handles paste events without overwriting manual edits during
+     // normal typing/re-renders. loadBundle() does not rely on it: the
+     // same bundle may be loaded again after manual edits.
      const NEVER_SEEN = Symbol("never");
      let lastSeenExportedAt = NEVER_SEEN;
 
@@ -208,6 +227,30 @@ the generator shows an error when they do not add up to the exclusion
        } catch (e) { showError(e.message); currentSVG = null; setExport(false); }
      }
 
+     // Replace all inputs with the contents of a bundle file and render
+     // it. A file that is not a bundle leaves everything as it was.
+     async function loadBundle(file) {
+       let inputs;
+       try {
+         inputs = readBundle(await file.text(), [...styleEl.options].map(o => o.value));
+       } catch (e) {
+         showError('Cannot load "' + file.name + '": ' + e.message);
+         return;
+       }
+       dataEl.value     = inputs.data;
+       styleEl.value    = inputs.style;
+       titleEl.value    = inputs.title;
+       transpEl.checked = inputs.transparent;
+       tomlEl.value     = inputs.toml;
+
+       // If generate() rejects the new data, the previous figure must not
+       // stay visible or downloadable below the new inputs.
+       previewEl.textContent = "";
+       currentSVG = null;
+       setExport(false);
+       await generate();
+     }
+
      dataEl.value = JSON.stringify(EXAMPLE, null, 2);
 
      // Auto-update: re-render whenever any input changes. Text fields
@@ -228,6 +271,15 @@ the generator shows an error when they do not add up to the exclusion
      titleEl.addEventListener("input", generateDebounced);
      styleEl.addEventListener("change", generate);
      transpEl.addEventListener("change", generate);
+
+     loadBtn.addEventListener("click", () => fileEl.click());
+     fileEl.addEventListener("change", async () => {
+       const [file] = fileEl.files;
+       if (!file) return;
+       await loadBundle(file);
+       fileEl.value = "";  // so that choosing the same file again fires "change"
+       errorEl.scrollIntoView({ block: "nearest" });  // no effect while hidden
+     });
 
      genBtn.addEventListener("click", generate);
      btnSVG.addEventListener("click", () => currentSVG && downloadSVG(currentSVG));

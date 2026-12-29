@@ -38,11 +38,11 @@ class TestExportStrings:
     def test_returns_expected_keys(self, sample_data):
         """Verify the result dict has the documented shape."""
         result = export(sample_data, style="white")
-        assert set(result) == {"cohort_json", "style_toml", "json_path", "toml_path"}
-        assert isinstance(result["cohort_json"], str)
-        assert isinstance(result["style_toml"], str)
-        assert result["json_path"] is None
-        assert result["toml_path"] is None
+        strings = {"cohort_json", "style_toml", "bundle_json"}
+        paths = {"json_path", "toml_path", "bundle_path"}
+        assert set(result) == strings | paths
+        assert all(isinstance(result[key], str) for key in strings)
+        assert all(result[key] is None for key in paths)
 
     def test_json_envelope_shape(self, sample_data):
         """Verify the JSON wraps data in the documented `_meta` + `data` envelope."""
@@ -207,20 +207,27 @@ class TestExportColours:
 
 
 class TestExportToDisk:
-    """`out_dir` + `basename` write the documented file pair."""
+    """`out_dir` + `basename` write the documented files."""
 
-    def test_writes_two_files(self, sample_data, tmp_path):
-        """Both .cohort.json and .style.toml are written with the basename stem."""
+    def test_writes_all_files(self, sample_data, tmp_path):
+        """The pair and the bundle are written with the basename stem."""
         result = export(sample_data, style="white", out_dir=tmp_path, basename="study")
         assert result["json_path"] == tmp_path / "study.cohort.json"
         assert result["toml_path"] == tmp_path / "study.style.toml"
-        assert result["json_path"].exists()
-        assert result["toml_path"].exists()
+        assert result["bundle_path"] == tmp_path / "study.bundle.json"
+        assert {p.name for p in tmp_path.iterdir()} == {
+            "study.cohort.json",
+            "study.style.toml",
+            "study.bundle.json",
+        }
 
     def test_files_match_returned_strings(self, sample_data, tmp_path):
         """File contents equal the in-memory strings (modulo trailing newline on JSON)."""
         result = export(sample_data, style="white", out_dir=tmp_path, basename="study")
         assert result["json_path"].read_text(encoding="utf-8").rstrip("\n") == result["cohort_json"]
+        assert (
+            result["bundle_path"].read_text(encoding="utf-8").rstrip("\n") == result["bundle_json"]
+        )
         assert result["toml_path"].read_text(encoding="utf-8") == result["style_toml"]
 
     def test_creates_missing_out_dir(self, sample_data, tmp_path):
@@ -287,8 +294,8 @@ class TestPlotAndExport:
         assert isinstance(result, dict)
         plt.close(fig)
 
-    def test_writes_figure_and_export_pair(self, sample_data, tmp_path):
-        """Figure + .cohort.json + .style.toml all land with the same stem."""
+    def test_writes_figure_and_export_files(self, sample_data, tmp_path):
+        """Figure, .cohort.json, .style.toml and .bundle.json share the same stem."""
         fig, ax, _ = plot_and_export(
             sample_data,
             out_dir=tmp_path,
@@ -299,6 +306,7 @@ class TestPlotAndExport:
         assert (tmp_path / "study.png").exists()
         assert (tmp_path / "study.cohort.json").exists()
         assert (tmp_path / "study.style.toml").exists()
+        assert (tmp_path / "study.bundle.json").exists()
         plt.close(fig)
 
     def test_conflicting_kwargs_raise_type_error(self, sample_data, tmp_path):

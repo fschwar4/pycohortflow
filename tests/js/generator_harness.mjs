@@ -1,7 +1,7 @@
 /**
  * Headless harness for the Interactive Generator (docs/_static/js/).
  *
- * Used by tests/test_js_parity.py.  Reads a JSON object from stdin,
+ * Used by tests/test_js_parity.py and tests/test_bundle.py.  Reads a JSON object from stdin,
  *
  *     {"cssColors": {"name": "#rrggbb", ...}, "requests": [...]}
  *
@@ -13,6 +13,8 @@
  *     {"op": "parseToml", "text": "..."}                 -> parseTOML()
  *     {"op": "gradientPalette", "start", "end", "n"}     -> gradientPalette()
  *     {"op": "wrapLines", "text", "width"}               -> wrapLines()
+ *     {"op": "readBundle", "text", "styles"}             -> readBundle(),
+ *                                      or {"error": message} if it throws
  *
  * Needs Node.js 18 or newer and no npm packages.
  *
@@ -130,6 +132,7 @@ const load = (name) => import(pathToFileURL(path.join(MODULE_DIR, name)).href);
 const cohortflow = await load("cohortflow.js");
 const config = await load("config.js");
 const toml = await load("toml-parser.js");
+const bundle = await load("bundle.js");
 
 const results = [];
 for (const req of input.requests) {
@@ -154,6 +157,10 @@ for (const req of input.requests) {
       break;
     case "wrapLines":
       value = cohortflow.wrapLines(req.text, req.width);
+      break;
+    case "readBundle":
+      try { value = bundle.readBundle(req.text, req.styles); }
+      catch (e) { value = { error: e.message }; }
       break;
     default:
       throw new Error(`harness: unknown op ${req.op}`);

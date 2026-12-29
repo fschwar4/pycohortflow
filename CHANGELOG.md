@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `export()` and `plot_and_export()` also write `<name>.bundle.json`: data,
+  style, figure title and transparency in one file. The result has two new
+  keys, `bundle_json` and `bundle_path`; the `.cohort.json` +
+  `.style.toml` pair and the other keys are unchanged.
+- Interactive Generator: a "Load Bundle" button opens such a file, fills in
+  all inputs and draws the diagram. The file is read in the browser and is
+  not uploaded. A file that is not a bundle is rejected with a message and
+  leaves the inputs as they were.
+
 ### Changed
 
 - Paper: the two links to the preprint itself point to
