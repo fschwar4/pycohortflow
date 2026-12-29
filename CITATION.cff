@@ -22,8 +22,8 @@ identifiers:
     value: 10.5281/zenodo.20052730
     description: Zenodo Concept DOI
   - type: doi
-    value: 10.5281/zenodo.24544819
-    description: Zenodo Software Version DOI (v0.2.0)
+    value: 10.5281/zenodo.25747507
+    description: Zenodo Software Version DOI (v0.3.0)
   - type: url
     value: 'https://osf.io/ncya2'
     description: OSF Preprint (Technical Paper), page of the latest version

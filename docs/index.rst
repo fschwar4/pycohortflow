@@ -114,13 +114,13 @@ style as used by BMC and many medical journals (adapt them to your
 journal's reference style):
 
    The patient flow diagram (Fig. 1) was created with pycohortflow,
-   version 0.2.0 [23, 24].
+   version 0.3.0 [23, 24].
 
 23. Schwarz F. pycohortflow: lightweight, customisable cohort flow
     diagrams in Python and JavaScript. MetaArXiv [Preprint]. 2026.
     https://doi.org/10.31222/osf.io/ncya2_v1.
-24. Schwarz F. pycohortflow (version 0.2.0). Zenodo. 2026.
-    https://doi.org/10.5281/zenodo.24544819.
+24. Schwarz F. pycohortflow (version 0.3.0). Zenodo. 2026.
+    https://doi.org/10.5281/zenodo.25747507.
 
 .. _version-dois:
 
@@ -132,6 +132,8 @@ Version DOIs
 
    * - Version
      - DOI
+   * - 0.3.0
+     - https://doi.org/10.5281/zenodo.25747507
    * - 0.2.0
      - https://doi.org/10.5281/zenodo.24544819
    * - 0.1.4

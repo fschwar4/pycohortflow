@@ -216,18 +216,19 @@ A sentence for the methods section, with both references in Vancouver
 style as used by BMC and many medical journals (adapt them to your
 journal's reference style):
 
-> The patient flow diagram (Fig. 1) was created with pycohortflow, version 0.2.0 [23, 24].
+> The patient flow diagram (Fig. 1) was created with pycohortflow, version 0.3.0 [23, 24].
 
 23. Schwarz F. pycohortflow: lightweight, customisable cohort flow diagrams in
     Python and JavaScript. MetaArXiv [Preprint]. 2026.
     https://doi.org/10.31222/osf.io/ncya2_v1.
-24. Schwarz F. pycohortflow (version 0.2.0). Zenodo. 2026.
-    https://doi.org/10.5281/zenodo.24544819.
+24. Schwarz F. pycohortflow (version 0.3.0). Zenodo. 2026.
+    https://doi.org/10.5281/zenodo.25747507.
 
 ### Version DOIs
 
 | Version     | DOI |
 |-------------|-----|
+| 0.3.0       | [10.5281/zenodo.25747507](https://doi.org/10.5281/zenodo.25747507) |
 | 0.2.0       | [10.5281/zenodo.24544819](https://doi.org/10.5281/zenodo.24544819) |
 | 0.1.4       | [10.5281/zenodo.20058123](https://doi.org/10.5281/zenodo.20058123) |
 | 0.1.3       | [10.5281/zenodo.20052731](https://doi.org/10.5281/zenodo.20052731) |
