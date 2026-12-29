@@ -140,9 +140,9 @@ Generative AI tools were used during the development of this software and the pr
 this manuscript. All AI-assisted outputs were reviewed, edited, and validated by the human
 author, who made all core design decisions.
 
-*Software Development*: Opus 4.6 and Opus 4.7 for code suggestions and code review assistance.  
-*Documentation*: Opus 4.6 and Opus 4.7 for initial drafts and layout formatting.  
-*Paper Authoring*: Opus 4.7 and ChatGPT 5.5 for spelling, grammar and overall reading flow improvements.  
+*Software Development*: Opus 4.6, 4.7, 5.5 and 5.6 for coding, tests and code review assistance.  
+*Documentation*: Opus 4.6, 4.7, 5.5 and 5.6 for initial drafts and layout formatting.  
+*Paper Authoring*: Opus 4.7 and ChatGPT 5.5 for spelling, grammar and overall reading flow improvements; Opus 5.5 and Opus 5.6 for checking references and claims, drafting individual sentences and shortening the text.  
 *Human Oversight*: The author made all architectural and design decisions for the software,
 determined the scientific content and framing of the paper, and reviewed and validated all
 AI-assisted outputs before inclusion. No AI-generated code or text was included without human
