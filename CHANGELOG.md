@@ -72,6 +72,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   use of the package, a European multicentre registry analysis in
   HemaSphere (Simon et al. 2026, doi:10.1002/hem3.70532), which used
   version 0.1.2 for its patient-selection flow diagram.
+- Paper: shortened to fit the JOSS length limit; explains why
+  pycohortflow is a separate package rather than an extension of
+  `equiflow`; no longer claims that a diagram can be "reproduced exactly"
+  between Python and the generator, but names what matches and what
+  follows each renderer; the AI usage disclosure covers the newer models.
 - Interactive Generator: the PDF export compresses the embedded image
   losslessly, so the PDF of the default example shrinks from about 14 MB
   to about 120 KB with identical pixels.
